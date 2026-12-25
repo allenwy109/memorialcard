@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-labelledby="t">
+  <title id="t">MemorialCard</title>
+  <rect x="1" y="1" width="30" height="30" rx="7.5" fill="#1F2924"/>
+  <rect x="1.45" y="1.45" width="29.1" height="29.1" rx="7.05" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="0.9"/>
+  <path d="M21 1.7 H23.5 A6.8 6.8 0 0 1 30.3 8.5 V11" fill="none" stroke="#86B8A3" stroke-width="1.6" stroke-linecap="round"/>
+  <g transform="translate(-1.92 -1.92) scale(0.56)">
+    <path d="M18.5 21 L32 18 V46 L18.5 43 Z" fill="none" stroke="#FFFFFF" stroke-width="3.0" stroke-linejoin="round"/>
+  <path d="M32 18 L45.5 21 V43 L32 46 Z" fill="none" stroke="#FFFFFF" stroke-width="3.0" stroke-linejoin="round"/>
+  <path d="M32 18 V46" fill="none" stroke="#86B8A3" stroke-width="3.0" stroke-linecap="round"/>
+  <path d="M36.2 27.5 H41.5 M36.2 32.5 H40.5" fill="none" stroke="#86B8A3" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+</svg>

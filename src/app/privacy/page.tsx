@@ -1,0 +1,48 @@
+import { meta } from "../../lib/meta";
+export const metadata = meta(
+  4,
+  "Privacy and Local Processing",
+  "Learn how MemorialCard handles photos, obituary text and PDF files locally in your browser, and what remains on your device.",
+);
+export default function Privacy() {
+  return (
+    <article>
+      <h1>Your program stays in your browser</h1>
+      <p>
+        Photo and obituary processing is 100% browser-local. MemorialCard never
+        uploads portraits, names, dates or service details to a server.
+      </p>
+      <section className="card">
+        <h2>While you edit</h2>
+        <p>
+          Your browser loads the site, fonts and sample portrait from this
+          domain. The editor reads your chosen image in memory, checks its
+          dimensions and lays out your text on your device. There are no
+          analytics scripts or third-party AI calls.
+        </p>
+      </section>
+      <section className="card">
+        <h2>When you leave</h2>
+        <p>
+          There is no saved draft. Refreshing, closing the tab or following a
+          link away from the editor can clear your changes. Download your PDF
+          before leaving.
+        </p>
+      </section>
+      <section className="card">
+        <h2>Downloaded and printed copies</h2>
+        <p>
+          The PDF is created on your device. Anyone with access to the file can
+          read it. On a shared computer, remove downloaded copies when finished
+          and check the printer tray. If you send a file to a print shop, ask
+          how long they keep copies.
+        </p>
+      </section>
+      <p>
+        For privacy questions, email{" "}
+        <a href="mailto:memorialcard@aiotfy.com">memorialcard@aiotfy.com</a>.
+        Please leave personal service details out of your message.
+      </p>
+    </article>
+  );
+}
