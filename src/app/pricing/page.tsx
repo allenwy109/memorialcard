@@ -9,8 +9,10 @@ export default function Pricing() {
     <article>
       <h1>Pricing</h1>
       <p>
-        Stripe Live activation is pending. You can use the editor and download
-        your program PDF for free today. No payment details are collected.
+        Online checkout is opening soon. Email{" "}
+        <a href="mailto:memorialcard@aiotfy.com">memorialcard@aiotfy.com</a>{" "}
+        for print shop licensing or early access. You can use the editor and
+        download your program PDF for free today. No payment details are collected.
       </p>
       <section className="card">
         <h2>$0 · Free calibration test sheet &amp; browser preview</h2>
@@ -37,10 +39,6 @@ export default function Pricing() {
           as different service schedules or reception details.
         </p>
       </section>
-      <p>
-        Neither paid option is available for purchase. For questions, contact{" "}
-        <a href="mailto:memorialcard@aiotfy.com">memorialcard@aiotfy.com</a>.
-      </p>
     </article>
   );
 }

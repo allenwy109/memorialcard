@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   Check,
   ChevronDown,
@@ -29,7 +29,6 @@ import {
   coverWarning,
 } from "../lib/preflight";
 import { buildImpositionLayout, panel } from "../lib/layout";
-import { sanitize } from "../lib/sanitize";
 import { DownloadButton } from "./controls";
 
 const groups = [
@@ -49,6 +48,7 @@ const labels: Program = {
   poem: "Poem",
   reception: "Reception",
 };
+const captions = ["Front cover", "Inside left", "Inside right", "Back cover"];
 const initialPhoto = { src: "/eleanor.jpg", w: 1122, h: 1402 };
 const noPhoto = { src: "", w: 0, h: 0 };
 const sizes: Size[] = [10, 9.5, 9];
@@ -57,7 +57,15 @@ export default function Editor() {
     [photo, setPhoto] = useState(initialPhoto);
   const [theme, setTheme] = useState<Template>("botanical-sage"),
     [size, setSize] = useState<Size>(10);
-  const [inside, setInside] = useState(false),
+  const [mobile, setMobile] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 640px)");
+    const update = () => setMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  const [selected, setSelected] = useState(1),
     [active, setActive] = useState(0);
   const [ticks, setTicks] = useState(true);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -68,9 +76,11 @@ export default function Editor() {
     issues.some((report) => report.recommendedFontSize === 9) || size === 9.5
       ? 9
       : 9.5;
-  const changed = Object.values(program).some((v) =>
-    sanitize(v.replaceAll("?", "")).includes("?"),
+  const inside = selected === 2 || selected === 3;
+  const panels = buildImpositionLayout()[+inside].filter(
+    ({ page }) => !mobile || page === selected,
   );
+  const caption = (page: number) => `Page ${page} · ${captions[page - 1]}`;
   function load(blank: boolean) {
     if (
       (program !== sample || photo !== initialPhoto) &&
@@ -80,7 +90,7 @@ export default function Editor() {
     setProgram(blank ? emptyProgram : sample);
     setPhoto(blank ? noPhoto : initialPhoto);
     setActive(0);
-    setInside(false);
+    setSelected(1);
     setSize(10);
   }
   async function upload(file?: File) {
@@ -113,13 +123,16 @@ export default function Editor() {
     return generateProgramPdf(program, theme, size, image, ticks);
   }
   function tabs() {
+    const titles = mobile
+      ? ["Page 1", "Page 2", "Page 3", "Page 4"]
+      : ["Outside", "Inside"];
     return (
       <div className="switch">
-        {["Outside", "Inside"].map((title, i) => (
+        {titles.map((title, i) => (
           <button
             key={title}
-            aria-pressed={inside === !!i}
-            onClick={() => setInside(!!i)}
+            aria-pressed={mobile ? selected === i + 1 : inside === !!i}
+            onClick={() => setSelected(i + 1)}
           >
             {title}
           </button>
@@ -132,15 +145,17 @@ export default function Editor() {
       <div className="mat">
         <svg
           className="sheet"
-          viewBox="0 0 792 612"
+          viewBox={mobile ? `${panels[0].x} 0 396 612` : "0 0 792 612"}
           role="img"
           aria-label={
-            inside
-              ? "Inside spread, pages 2 and 3"
-              : "Outside spread, pages 4 and 1"
+            mobile
+              ? caption(selected)
+              : inside
+                ? "Inside spread, pages 2 and 3"
+                : "Outside spread, pages 4 and 1"
           }
         >
-          {buildImpositionLayout()[+inside].map(({ page, x }) => (
+          {panels.map(({ page, x }) => (
             <g key={page} transform={`translate(${x},0)`}>
               {panel(page, program, theme, size, !!photo.src).map((m, i) => {
                 const { x, y, color } = m;
@@ -207,15 +222,14 @@ export default function Editor() {
               })}
             </g>
           ))}
-          <path d="M396 0V612" stroke="#DCE3DE" strokeWidth="2" />
-          {ticks && <path d="M396 0V10M396 602V612" stroke="#3F5E51" />}
+          {!mobile && <path d="M396 0V612" stroke="#DCE3DE" strokeWidth="2" />}
+          {!mobile && ticks && (
+            <path d="M396 0V10M396 602V612" stroke="#3F5E51" />
+          )}
         </svg>
         <div className="captions">
-          {(inside
-            ? ["Page 2 · Inside left", "Page 3 · Inside right"]
-            : ["Page 4 · Back cover", "Page 1 · Front cover"]
-          ).map((s) => (
-            <span key={s}>{s}</span>
+          {panels.map(({ page }) => (
+            <span key={page}>{caption(page)}</span>
           ))}
         </div>
       </div>
@@ -270,7 +284,7 @@ export default function Editor() {
                 aria-expanded={active === i}
                 onClick={() => {
                   setActive(active === i ? -1 : i);
-                  setInside(i === 1 || i === 2);
+                  setSelected(i + 1);
                 }}
               >
                 <span>{i + 1}</span>
@@ -436,12 +450,6 @@ export default function Editor() {
               <button className="secondary" onClick={() => setSize(nextSize)}>
                 Reduce body text to {nextSize} pt
               </button>
-            )}
-            {changed && (
-              <p className="warning">
-                Some characters appear as ? in print. Review the preview before
-                downloading.
-              </p>
             )}
           </section>
           <div className="cal">

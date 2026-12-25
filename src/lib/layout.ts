@@ -8,7 +8,7 @@ import {
   safeWidth,
   panelWidth,
 } from "./preflight";
-import { sanitize } from "./sanitize";
+import { normalizeText } from "./sanitize";
 import type { Program, Size, Template } from "./templates";
 
 export function buildImpositionLayout() {
@@ -58,7 +58,7 @@ export function panel(
     color = ink,
     left = false,
   ) {
-    value = sanitize(value).replace(/\n/g, " ");
+    value = normalizeText(value).replace(/\n/g, " ");
     if (!value.trim()) return;
     const size = Math.min(pt, (pt * safeWidth) / width(value, pt, face));
     const length = width(value, size, face);
@@ -121,7 +121,7 @@ export function panel(
     text(p.name, photo ? 436 : 265, 36, normal, accent);
     text(p.dates, photo ? 470 : 304, 19);
     divider(photo ? 500 : 356);
-    sanitize(p.service)
+    normalizeText(p.service)
       .split("\n")
       .slice(0, 2)
       .forEach((line, i) => text(line, 539 + i * 21, 15));

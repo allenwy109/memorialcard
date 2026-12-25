@@ -8,7 +8,8 @@ import {
   buildImpositionLayout,
 } from "../src/lib/pdf";
 import { sample, templates } from "../src/lib/templates";
-import { sanitize } from "../src/lib/sanitize";
+import { panel } from "../src/lib/layout";
+import { needsRaster, sanitize } from "../src/lib/sanitize";
 async function streams(bytes: Uint8Array) {
   const doc = await PDFDocument.load(bytes);
   expect(doc.getPageCount()).toBe(2);
@@ -134,4 +135,30 @@ it("prevents export when content would be lost", async () => {
   await expect(
     generateProgramPdf({ ...sample, obituary: "Line\n".repeat(60) }),
   ).rejects.toThrow("Page 3");
+});
+
+it("detects text outside WinAnsi", () => {
+  for (const text of ["Łukasz", "Nguyễn", "王芳"])
+    expect(needsRaster(text)).toBe(true);
+  for (const text of ["Jane Smith", "Zoë"])
+    expect(needsRaster(text)).toBe(false);
+});
+
+it("keeps normalized international text in cover and wrapped body marks", () => {
+  const line = "Łukasz\tNguyễn “王芳”";
+  const program = { ...sample, service: "One\r\n" + line, obituary: line };
+  for (const page of [1, 3] as const) {
+    expect(panel(page, program, "classic-ivory", 10, false)).toContainEqual(
+      expect.objectContaining({ kind: "text", value: 'Łukasz Nguyễn "王芳"' }),
+    );
+  }
+});
+
+it("falls back to printable text without a browser canvas", async () => {
+  const name = "Łukasz Nguyễn 王芳";
+  const [outside] = await streams(
+    await generateProgramPdf({ ...sample, name }),
+  );
+  expect(textOps(outside).map((op) => op.value)).toContain(sanitize(name));
+  expect(outside).not.toContain("/Image-");
 });

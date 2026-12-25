@@ -1,5 +1,5 @@
 import { Font, Encodings } from "@pdf-lib/standard-fonts";
-import { sanitize } from "./sanitize";
+import { normalizeText, sanitize } from "./sanitize";
 import type { Program, Size } from "./templates";
 
 export function checkPhotoResolution(
@@ -48,7 +48,7 @@ export function width(text: string, size: number, face: Face = "Times-Roman") {
   if (!metrics.has(face)) metrics.set(face, Font.load(face));
   const font = metrics.get(face)!;
   let units = 0;
-  for (const c of text)
+  for (const c of sanitize(text))
     units +=
       font.getWidthOfGlyph(
         Encodings.WinAnsi.encodeUnicodeCodePoint(c.charCodeAt(0)).name,
@@ -58,7 +58,7 @@ export function width(text: string, size: number, face: Face = "Times-Roman") {
 export function wrap(raw: string, size: number, face: Face) {
   const lines: string[] = [];
   if (!raw.trim()) return lines;
-  for (const paragraph of sanitize(raw).trim().split("\n")) {
+  for (const paragraph of normalizeText(raw).trim().split("\n")) {
     let line = "",
       used = 0;
     for (const word of paragraph.trim().split(/\s+/)) {
@@ -94,7 +94,7 @@ export function wrap(raw: string, size: number, face: Face) {
 }
 export const leading = (size: Size) => size * 1.5;
 export function coverWarning(program: Program) {
-  return sanitize(program.service).split("\n").length > 2
+  return normalizeText(program.service).split("\n").length > 2
     ? "Only two lines fit on the front cover. Please shorten the service details."
     : "";
 }

@@ -9,16 +9,16 @@ export default function Privacy() {
     <article>
       <h1>Your program stays in your browser</h1>
       <p>
-        Photo and obituary processing is 100% browser-local. MemorialCard never
-        uploads portraits, names, dates or service details to a server.
+        MemorialCard never collects, logs, or uploads your photos, obituaries,
+        names, or program text.
       </p>
       <section className="card">
         <h2>While you edit</h2>
         <p>
           Your browser loads the site, fonts and sample portrait from this
           domain. The editor reads your chosen image in memory, checks its
-          dimensions and lays out your text on your device. There are no
-          analytics scripts or third-party AI calls.
+          dimensions and lays out your text on your device. MemorialCard uses only
+          cookieless Cloudflare edge performance and aggregate pageview analytics.
         </p>
       </section>
       <section className="card">

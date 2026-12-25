@@ -66,3 +66,17 @@ if (existsSync("out"))
     expect(titles.size).toBe(5);
     expect(descriptions.size).toBe(5);
   });
+
+it("describes aggregate analytics and checkout availability", () => {
+  const privacy = read("src/app/privacy/page.tsx").replace(/\s+/g, " ");
+  expect(privacy).toContain(
+    "cookieless Cloudflare edge performance and aggregate pageview analytics",
+  );
+  expect(privacy).toContain(
+    "never collects, logs, or uploads your photos, obituaries, names, or program text",
+  );
+  expect(privacy).not.toMatch(/no analytics scripts/i);
+  const pricing = read("src/app/pricing/page.tsx");
+  expect(pricing).not.toContain("Stripe Live");
+  expect(pricing).toContain("Online checkout is opening soon.");
+});
