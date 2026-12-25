@@ -1,4 +1,5 @@
-import { meta } from "../../lib/meta";
+import {Breadcrumb} from "../geo-components";
+import { meta, routes } from "../../lib/meta";
 export const metadata = meta(
   4,
   "Privacy and Local Processing",
@@ -7,6 +8,7 @@ export const metadata = meta(
 export default function Privacy() {
   return (
     <article>
+      <Breadcrumb name="Your program stays in your browser" path={routes[4]} />
       <h1>Your program stays in your browser</h1>
       <p>
         MemorialCard never collects, logs, or uploads your photos, obituaries,

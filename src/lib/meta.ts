@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
 export const base = "https://memorialcard.aiotfy.com";
-export const routes = [
+export const navRoutes = [
   "/",
   "/us-letter-bifold-printing-guide/",
   "/order-of-service-examples/",
   "/pricing/",
   "/privacy/",
+];
+export const routes = [
+  ...navRoutes,
+  "/funeral-program-photo-resolution/",
+  "/funeral-program-pages-upside-down/",
+  "/funeral-program-paper-and-folding/",
 ];
 export function meta(
   index: number,

@@ -2,12 +2,12 @@
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Download, Copy, Printer } from "lucide-react";
-import { routes } from "../lib/meta";
+import { navRoutes } from "../lib/meta";
 export function Navigation() {
   const current = usePathname();
   return (
     <nav>
-      {routes.map((url, i) => (
+      {navRoutes.map((url, i) => (
         <a
           key={url}
           href={url}
@@ -21,7 +21,9 @@ export function Navigation() {
 }
 export function DownloadButton({
   generate,
+  label,
 }: {
+  label?: string;
   generate?: () => Promise<Uint8Array>;
 }) {
   const [busy, setBusy] = useState(false);
@@ -53,9 +55,10 @@ export function DownloadButton({
       {generate ? <Download /> : <Printer />}
       {busy
         ? "Preparing PDF..."
-        : generate
-          ? "Download program PDF"
-          : "Download free calibration test sheet PDF"}
+        : (label ??
+          (generate
+            ? "Download program PDF"
+            : "Download free calibration test sheet PDF"))}
     </button>
   );
 }

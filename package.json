@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "postbuild": "node scripts/escape-export-dashes.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

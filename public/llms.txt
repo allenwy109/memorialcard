@@ -1,9 +1,44 @@
-# MemorialCard
+# MemorialCard (memorialcard.aiotfy.com) by Aiotfy
 
-> Browser-local memorial program editor for four-page US Letter bifolds.
+MemorialCard edits a four-page US Letter bifold only. The 2-page PDF uses landscape sheets of 792 x 612 pt. One sheet prints with pages 4/1 outside and 2/3 inside.
+
+## Editor and printing
+
+- Start with Classic Ivory, Botanical Sage, Warm Minimal or a blank program.
+- Use a JPEG or PNG portrait. The suggested starting size is about 900 x 1125 px. The Print-Ready check requires 300 DPI at the cover size.
+- Body text is 10, 9.5, or 9 pt. The cover service date and location share up to 2 lines. PDF output supports accented Latin and Chinese characters.
+- Print the calibration test sheet PDF on plain paper. Use landscape US Letter, short-edge flip duplex at 100% with booklet mode off, one PDF page per side.
+- There are no saved drafts. Download the PDF before leaving the editor.
+
+## Privacy
+
+Program processing is 100% browser-local. Family photos, obituaries, names, and program text never leave the device through MemorialCard. The site uses only cookieless Cloudflare edge performance and aggregate pageview analytics.
+
+## Canonical pages
 
 - [Editor](https://memorialcard.aiotfy.com/)
-- [Printing guide](https://memorialcard.aiotfy.com/us-letter-bifold-printing-guide/)
+- [US Letter bifold printing guide](https://memorialcard.aiotfy.com/us-letter-bifold-printing-guide/)
 - [Order of service examples](https://memorialcard.aiotfy.com/order-of-service-examples/)
 - [Pricing](https://memorialcard.aiotfy.com/pricing/)
 - [Privacy](https://memorialcard.aiotfy.com/privacy/)
+- [Photo resolution](https://memorialcard.aiotfy.com/funeral-program-photo-resolution/)
+- [Upside-down pages](https://memorialcard.aiotfy.com/funeral-program-pages-upside-down/)
+- [Paper and folding](https://memorialcard.aiotfy.com/funeral-program-paper-and-folding/)
+
+## Questions and answers
+
+### What kind of program does MemorialCard make?
+
+MemorialCard (memorialcard.aiotfy.com) by Aiotfy is a browser editor for a four-page US Letter bifold memorial program. One landscape sheet makes four pages, each 5.5 by 8.5 inches. You can begin with the Classic Ivory, Botanical Sage or Warm Minimal template, or start with a blank program.
+
+### How should a US Letter bifold program be printed?
+
+Print the PDF on landscape US Letter at actual size, one PDF page per side, with booklet mode off. Choose double-sided printing with flip on the short edge. Print a test on plain paper first, using the same tray and settings you will use for the programs.
+
+### How can I tell if the portrait will print clearly?
+
+The editor checks the portrait under Print checks. It shows Print-Ready when the photo reaches 300 DPI at the cover size, and a note that the photo may print softly when it is lower. If you see that note, use a larger original. JPEG and PNG portraits can be used, and about 900 x 1125 px is a suggested starting size.
+
+### Does MemorialCard save a draft of my program?
+
+There is no saved draft. Refreshing the page, closing the tab or leaving the editor can clear your changes, so download the program PDF before you leave. The privacy page states that photos, obituaries, names and program text stay in your browser and are not collected, logged or uploaded.

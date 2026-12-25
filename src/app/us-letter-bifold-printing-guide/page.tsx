@@ -1,4 +1,6 @@
-import { meta } from "../../lib/meta";
+import { Breadcrumb, Instructions, RelatedGuides } from "../geo-components";
+import { foldSteps } from "../../lib/geo";
+import { meta, routes } from "../../lib/meta";
 import { DownloadButton } from "../controls";
 export const metadata = meta(
   1,
@@ -8,6 +10,7 @@ export const metadata = meta(
 export default function Guide() {
   return (
     <article>
+      <Breadcrumb name="Printing a US Letter bifold" path={routes[1]} />
       <h1>Printing a US Letter bifold</h1>
       <p>
         One landscape sheet makes four pages, each 5.5 by 8.5 inches. Run a test
@@ -63,22 +66,11 @@ export default function Guide() {
         </p>
       </section>
       <section className="card">
-        <h2>Check the fold</h2>
-        <ol>
-          <li>
-            Hold the outside upright. Turn the sheet like a book across its
-            short edge. Both TOP marks on the inside should still point up.
-          </li>
-          <li>
-            With the inside facing you, fold the left panel over the right. Page
-            1 should face you, with Page 4 on the back.
-          </li>
-          <li>
-            Open the cover. If Pages 2 and 3 are upside down, switch the duplex
-            edge in the driver and test again. If a border is clipped, check
-            paper size and printable margins.
-          </li>
-        </ol>
+        <Instructions
+          name="Check the fold"
+          description="Check the orientation and page order on the folded test sheet."
+          steps={foldSteps}
+        />
         <h3>Choosing paper</h3>
         <p>
           Try uncoated matte stock around 120 to 160 gsm if your printer
@@ -89,6 +81,7 @@ export default function Guide() {
       <a className="primary" href="/">
         Open the editor
       </a>
+      <RelatedGuides links={["photo", "duplex", "paper"]} />
     </article>
   );
 }

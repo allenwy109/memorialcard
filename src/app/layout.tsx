@@ -27,9 +27,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <span>by Aiotfy</span>
             </div>
             <a href="mailto:memorialcard@aiotfy.com">memorialcard@aiotfy.com</a>
-            <div className="row">
+            <div className="footer-links">
               <a href="https://localledger.aiotfy.com">LocalLedger</a>
               <a href="https://tonefolio.aiotfy.com">Tonefolio</a>
+              <a href="https://w9ready.aiotfy.com">W9Ready</a>
+              <a href="https://kitpick.aiotfy.com">KitPick</a>
+              <a href="https://stocklabel.aiotfy.com">StockLabel</a>
+              <a href="https://depositproof.aiotfy.com">DepositProof</a>
+              <a href="https://redact.aiotfy.com">RedactLocal</a>
+              <a href="https://visatimeline.aiotfy.com">VisaTimeline</a>
+              <a href="https://bundleindex.aiotfy.com">BundleIndex</a>
+              <a href="https://briefdeck.aiotfy.com">BriefDeck</a>
+              <a href="https://seatpatch.aiotfy.com">SeatPatch</a>
               <a href="https://sutravedic.com">SutraVedic</a>
             </div>
           </div>

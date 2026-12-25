@@ -1,4 +1,5 @@
-import { meta } from "../../lib/meta";
+import {Breadcrumb,RelatedGuides} from "../geo-components";
+import { meta, routes } from "../../lib/meta";
 import { CopyButton } from "../controls";
 export const metadata = meta(
   2,
@@ -42,6 +43,7 @@ Farewell`,
 export default function Examples() {
   return (
     <article>
+      <Breadcrumb name="Order of service examples" path={routes[2]} />
       <h1>Order of service examples</h1>
       <p>
         Choose a sequence that suits your gathering. Copy the order into Page 2
@@ -65,6 +67,7 @@ export default function Examples() {
       <a className="primary" href="/">
         Create a program
       </a>
+    <RelatedGuides links={["paper","printing"]}/>
     </article>
   );
 }

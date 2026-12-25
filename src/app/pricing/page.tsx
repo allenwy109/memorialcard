@@ -1,4 +1,5 @@
-import { meta } from "../../lib/meta";
+import {Breadcrumb} from "../geo-components";
+import { meta, routes } from "../../lib/meta";
 export const metadata = meta(
   3,
   "Pricing and Availability",
@@ -7,6 +8,7 @@ export const metadata = meta(
 export default function Pricing() {
   return (
     <article>
+      <Breadcrumb name="Pricing" path={routes[3]} />
       <h1>Pricing</h1>
       <p>
         Online checkout is opening soon. Email{" "}
