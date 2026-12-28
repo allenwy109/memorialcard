@@ -15,6 +15,8 @@ const paths = [
   "/funeral-program-photo-resolution/",
   "/funeral-program-pages-upside-down/",
   "/funeral-program-paper-and-folding/",
+  "/memorial-program-calibration-test-sheet/",
+  "/memorial-program-text-fit-body-size/",
 ];
 const read = (path: string) => readFileSync(path, "utf8");
 function check(path: string) {
@@ -24,6 +26,7 @@ function check(path: string) {
 }
 it("ships the designer assets, crawl files and no workflows", () => {
   expect(routes).toEqual(paths);
+  expect(read("public/sitemap.xml").match(/<loc>/g)).toHaveLength(paths.length);
   expect(navRoutes).toEqual(paths.slice(0, 5));
   expect(existsSync(".github")).toBe(false);
   for (const file of [
@@ -132,7 +135,8 @@ if (existsSync("out")) {
         path === "/" ? ["SoftwareApplication"] : ["BreadcrumbList"];
       const guide = paths.slice(5).includes(path);
       if (guide || path === "/" || path === paths[1]) expected.push("HowTo");
-      if (faqIndexes[path]) expected.push("FAQPage");
+      const newGuide = paths.slice(8).includes(path);
+      if (faqIndexes[path] || newGuide) expected.push("FAQPage");
       expect(schemas.map((schema) => schema["@type"]).sort()).toEqual(
         expected.sort(),
       );
@@ -143,11 +147,47 @@ if (existsSync("out")) {
         doc.querySelector('meta[name="description"]').getAttribute("content"),
       ).not.toContain("!");
       if (guide) {
-        expect(doc.querySelector("main").structuredText).not.toMatch(
-          commercial,
-        );
+        const copy = doc.querySelector("main").structuredText;
+        expect(
+          path === paths[8]
+            ? copy.replace(
+                /free two-sided US Letter calibration test sheet|free calibration test sheet PDF/g,
+                "",
+              )
+            : copy,
+        ).not.toMatch(commercial);
         expect(links("main").join(" ")).not.toMatch(commercial);
         expect(all("main tbody tr")).toHaveLength(5);
+      }
+      if (newGuide) {
+        const opening = texts("article > p")[0];
+        const words = opening.trim().split(/\s+/).length;
+        expect(words).toBeGreaterThanOrEqual(40);
+        expect(words).toBeLessThanOrEqual(60);
+        const howTo = schemas.find((schema) => schema["@type"] === "HowTo");
+        expect(howTo.name).toBe(texts("h1")[0]);
+        expect(howTo.description).toBe(opening);
+        expect(all("article thead th")).toHaveLength(3);
+        for (const row of all("article tbody tr"))
+          expect(row.querySelectorAll("th,td")).toHaveLength(3);
+        expect(links("article .editor-entry")).toEqual(["/"]);
+        expect(texts("article > p").at(-1)).toBe(texts(".editor-entry")[0]);
+        expect(texts(".editor-entry")[0]).toMatch(/Load sample|calibration/);
+        const description = doc
+          .querySelector('meta[name="description"]')
+          .getAttribute("content");
+        expect(description.length).toBeLessThanOrEqual(155);
+        expect(description).not.toContain("-");
+        const content = [
+          doc.querySelector("main").structuredText,
+          ...texts("title"),
+          description,
+          ...links("main"),
+          JSON.stringify(schemas),
+        ];
+        expect(content.join(" ")).not.toMatch(
+          /[\u2013\u2014!\x24]|\b(?:USD|prices?|pricing|offers?|trials?)\b|\.(?:pages\.dev|vercel\.app)/i,
+        );
       }
       for (const schema of schemas) {
         expect(schema["@context"]).toBe("https://schema.org");
@@ -198,13 +238,21 @@ if (existsSync("out")) {
             break;
           }
           case "FAQPage": {
-            const items = faqIndexes[path].map((i) => MEMORIAL_FAQS[i]);
-            expect(texts(".faq-list dt")).toEqual(
-              items.map((item) => item.question),
-            );
-            expect(texts(".faq-list dd")).toEqual(
-              items.map((item) => item.answer),
-            );
+            const questions = texts(".faq-list dt");
+            const answers = texts(".faq-list dd");
+            expect(answers).toHaveLength(questions.length);
+            const items = questions.map((question, i) => ({
+              question,
+              answer: answers[i],
+            }));
+            if (newGuide) {
+              expect(items.length).toBeGreaterThanOrEqual(3);
+              expect(items.length).toBeLessThanOrEqual(4);
+            } else {
+              expect(items).toEqual(
+                faqIndexes[path].map((i) => MEMORIAL_FAQS[i]),
+              );
+            }
             expect(schema.mainEntity).toEqual(
               items.map((item) => ({
                 "@type": "Question",

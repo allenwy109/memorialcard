@@ -12,6 +12,8 @@ export const routes = [
   "/funeral-program-photo-resolution/",
   "/funeral-program-pages-upside-down/",
   "/funeral-program-paper-and-folding/",
+  "/memorial-program-calibration-test-sheet/",
+  "/memorial-program-text-fit-body-size/",
 ];
 export function meta(
   index: number,

@@ -16,14 +16,16 @@ Program processing is 100% browser-local. Family photos, obituaries, names, and 
 
 ## Canonical pages
 
-- [Editor](https://memorialcard.aiotfy.com/)
-- [US Letter bifold printing guide](https://memorialcard.aiotfy.com/us-letter-bifold-printing-guide/)
-- [Order of service examples](https://memorialcard.aiotfy.com/order-of-service-examples/)
-- [Pricing](https://memorialcard.aiotfy.com/pricing/)
-- [Privacy](https://memorialcard.aiotfy.com/privacy/)
-- [Photo resolution](https://memorialcard.aiotfy.com/funeral-program-photo-resolution/)
-- [Upside-down pages](https://memorialcard.aiotfy.com/funeral-program-pages-upside-down/)
-- [Paper and folding](https://memorialcard.aiotfy.com/funeral-program-paper-and-folding/)
+* [Editor](https://memorialcard.aiotfy.com/)
+* [US Letter bifold printing guide](https://memorialcard.aiotfy.com/us-letter-bifold-printing-guide/)
+* [Order of service examples](https://memorialcard.aiotfy.com/order-of-service-examples/)
+* [Pricing](https://memorialcard.aiotfy.com/pricing/)
+* [Privacy](https://memorialcard.aiotfy.com/privacy/)
+* [Photo resolution](https://memorialcard.aiotfy.com/funeral-program-photo-resolution/)
+* [Upside-down pages](https://memorialcard.aiotfy.com/funeral-program-pages-upside-down/)
+* [Paper and folding](https://memorialcard.aiotfy.com/funeral-program-paper-and-folding/)
+* [Calibration test sheet](https://memorialcard.aiotfy.com/memorial-program-calibration-test-sheet/)
+* [Body text size and page fit checks](https://memorialcard.aiotfy.com/memorial-program-text-fit-body-size/)
 
 ## Questions and answers
 
@@ -42,3 +44,11 @@ The editor checks the portrait under Print checks. It shows Print-Ready when the
 ### Does MemorialCard save a draft of my program?
 
 There is no saved draft. Refreshing the page, closing the tab or leaving the editor can clear your changes, so download the program PDF before you leave. The privacy page states that photos, obituaries, names and program text stay in your browser and are not collected, logged or uploaded.
+
+### How do I check the fold with calibration.pdf?
+
+Print calibration.pdf on plain landscape US Letter at 100% with duplex flip on the short edge and booklet mode off. Turn the sheet across the short edge. Both inside TOP labels should point up. Fold along the dotted line with Page 1 facing out.
+
+### How does Print checks report body text fit?
+
+Choose 10 pt, 9.5 pt, or 9 pt for Pages 2, 3, and 4. Print checks shows "Body text Pages 2 to 4 fit" or reports the number of excess lines on each affected page and estimates how many words to trim.

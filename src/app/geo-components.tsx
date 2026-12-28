@@ -135,7 +135,9 @@ export function GuideIntro({
   path,
   answer,
   steps,
+  children,
 }: {
+  children?: React.ReactNode;
   title: string;
   path: string;
   answer: string;
@@ -146,6 +148,7 @@ export function GuideIntro({
       <Breadcrumb name={title} path={path} />
       <h1>{title}</h1>
       <p>{answer}</p>
+      {children}
       <section className="card">
         <h2>Before printing</h2>
         <StepList name={title} description={answer} steps={steps} />

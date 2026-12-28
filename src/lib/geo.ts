@@ -109,4 +109,6 @@ export const guideLinks = {
   },
   duplex: { href: routes[6], label: "Correcting upside-down inside pages" },
   paper: { href: routes[7], label: "Paper and folding guide" },
+  calibration: { href: routes[8], label: "Calibration test sheet guide" },
+  textFit: { href: routes[9], label: "Body text size and page fit checks" },
 };
