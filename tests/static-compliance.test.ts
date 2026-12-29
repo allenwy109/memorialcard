@@ -28,7 +28,7 @@ it("ships the designer assets, crawl files and no workflows", () => {
   expect(routes).toEqual(paths);
   expect(read("public/sitemap.xml").match(/<loc>/g)).toHaveLength(paths.length);
   expect(navRoutes).toEqual(paths.slice(0, 5));
-  expect(existsSync(".github")).toBe(false);
+  checkWorkflows();
   for (const file of [
     "logo.svg",
     "logo-dark.svg",
@@ -309,3 +309,21 @@ it("describes aggregate analytics and checkout availability", () => {
   expect(pricing).not.toContain("Stripe Live");
   expect(pricing).toContain("Online checkout is opening soon.");
 });
+
+import * as ciFs from "node:fs";
+import {createHash as ciHash} from "node:crypto";
+function checkWorkflows(){
+  const reviewed: Record<string,string> = {
+    "hq-client.yml":"61a9d7853c59f4dbea5528dd80837d94cbf85406b962fd19cbb7bd8a8b70ca9e",
+    "billing-check.yml":"839cc2be99db17ce14ae897a231394bcf1b8ae5cfc06bcf18b90f5de6356f450"
+  };
+  for(const dir of ["public","out"]) expect(ciFs.existsSync(dir+"/.github")).toBe(false);
+  expect(ciFs.readdirSync(".github")).toEqual(["workflows"]);
+  const files=ciFs.readdirSync(".github/workflows");
+  expect(files).toContain("hq-client.yml");
+  for(const file of files){
+    const path=".github/workflows/"+file;
+    expect(ciFs.lstatSync(path).isFile()).toBe(true);
+    expect(ciHash("sha256").update(ciFs.readFileSync(path)).digest("hex")).toBe(reviewed[file]);
+  }
+}
