@@ -1,3 +1,4 @@
+import BillingAccount from "./BillingAccount";
 import "@fontsource/libre-baskerville/latin-400.css";
 import "@fontsource/libre-baskerville/latin-400-italic.css";
 import "@fontsource/source-sans-3/latin-400.css";
@@ -43,6 +44,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </footer>
+      <BillingAccount product="memorialcard" origin="https://memorialcard.aiotfy.com" />
       </body>
     </html>
   );
