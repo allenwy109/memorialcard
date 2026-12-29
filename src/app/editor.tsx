@@ -1,4 +1,5 @@
 "use client";
+import {useAccess} from "../app/BillingAccount";
 import { useEffect, useState, useRef } from "react";
 import {
   Check,
@@ -53,6 +54,26 @@ const initialPhoto = { src: "/eleanor.jpg", w: 1122, h: 1402 };
 const noPhoto = { src: "", w: 0, h: 0 };
 const sizes: Size[] = [10, 9.5, 9];
 export default function Editor() {
+  const access=useAccess();
+  const [presetNote,notePreset]=useState("");
+  function preset(write:boolean){
+    if(!access)return;
+    const data={program,theme,size};
+    const name=access.workspace;
+    if(!name)return;
+    const key="sandbox:memorialcard:"+access.id+":"+name;
+    try{
+      if(write){
+        if(!confirm("Save text and layout without photos on this device until you delete them? This replaces the same preset."))return;
+        localStorage.setItem(key,JSON.stringify(data));notePreset("Saved on this device.");
+      }else{
+        const raw=localStorage.getItem(key);
+        if(!raw){notePreset("No local preset found.");return}
+        const saved=JSON.parse(raw) as typeof data;
+        setProgram(saved.program);setTheme(saved.theme);setSize(saved.size);notePreset("Loaded.");
+      }
+    }catch{notePreset("Could not access local settings.")}
+  }
   const [program, setProgram] = useState(sample),
     [photo, setPhoto] = useState(initialPhoto);
   const [theme, setTheme] = useState<Template>("botanical-sage"),
@@ -237,6 +258,10 @@ export default function Editor() {
   }
   return (
     <>
+      {access&&<div role="status" style={{padding:12,background:"#e8f7ee",color:"#153e29"}}>Sandbox · {access.sku} active 
+<button type="button" onClick={()=>preset(true)}>Save version</button>
+<button type="button" onClick={()=>preset(false)}>Load</button>
+<button type="button" onClick={()=>{const name=access.workspace;if(name){localStorage.removeItem("sandbox:memorialcard:"+access.id+":"+name);notePreset("Removed.")}}}>Delete local copy</button> {presetNote}</div>}
       <div className="hero row">
         <div>
           <h1>Memorial program editor</h1>
