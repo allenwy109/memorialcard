@@ -77,6 +77,7 @@ export async function generateProgramPdf(
   fontSize: Size = 10,
   portrait?: string | Uint8Array,
   foldTicks = true,
+  crop: "top" | "center" | "bottom" = "center",
 ) {
   const warning = coverWarning(program);
   if (warning) throw new Error(warning);
@@ -158,7 +159,7 @@ export async function generateProgramPdf(
           );
           sheet.drawImage(image, {
             x: x + (216 - w) / 2,
-            y: y - (270 + h) / 2,
+            y: y - h + (h - 270) * (crop === "top" ? 0 : crop === "bottom" ? 1 : .5),
             width: w,
             height: h,
           });
