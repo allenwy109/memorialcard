@@ -141,7 +141,7 @@ export default function Editor() {
       photo.src === initialPhoto.src
         ? new Uint8Array(await (await fetch(initialPhoto.src)).arrayBuffer())
         : photo.src;
-    const pdf=await generateProgramPdf(program,theme,size,image,ticks,crop);hqEvent('result');hqEvent('export');return pdf;
+    const pdf=await generateProgramPdf(program,theme,size,image,ticks,crop);hqEvent('result');return pdf;
   }
   function tabs() {
     const titles = mobile

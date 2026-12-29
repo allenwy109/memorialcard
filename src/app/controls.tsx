@@ -1,4 +1,5 @@
 "use client";
+import { hqEvent } from "./HqControls";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Download, Copy, Printer } from "lucide-react";
@@ -39,6 +40,7 @@ export function DownloadButton({
       );
       a.download = generate ? "memorial-program.pdf" : "calibration.pdf";
       a.click();
+      if (generate) hqEvent("export");
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     } catch (e) {
       alert(e instanceof Error ? e.message : "Please try downloading again.");
