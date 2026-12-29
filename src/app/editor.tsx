@@ -1,4 +1,5 @@
 "use client";
+import {hqEvent} from "../app/HqControls";
 import { useEffect, useState, useRef } from "react";
 import {
   Check,
@@ -87,7 +88,7 @@ export default function Editor() {
       !confirm("Replace the current program and portrait?")
     )
       return;
-    setProgram(blank ? emptyProgram : sample);
+    setProgram(blank ? emptyProgram : sample); hqEvent(blank?'import':'sample');
     setPhoto(blank ? noPhoto : initialPhoto);
     setActive(0);
     setSelected(1);
@@ -120,7 +121,7 @@ export default function Editor() {
       photo.src === initialPhoto.src
         ? new Uint8Array(await (await fetch(initialPhoto.src)).arrayBuffer())
         : photo.src;
-    return generateProgramPdf(program, theme, size, image, ticks);
+    const pdf=await generateProgramPdf(program,theme,size,image,ticks);hqEvent('result');hqEvent('export');return pdf;
   }
   function tabs() {
     const titles = mobile
