@@ -138,12 +138,12 @@ export default function Editor() {
       !confirm("Replace the current program and portrait?")
     )
       return;
-    portraitRevision.current += 1;
     setProgram(blank ? emptyProgram : sample);
     setPhoto(blank ? noPhoto : initialPhoto);
     setActive(0);
     setSelected(1);
     setSize(10);
+    portraitRevision.current += 1;
   }
   async function upload(file?: File) {
     if (!file) return;
