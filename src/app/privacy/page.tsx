@@ -19,7 +19,7 @@ export default function Privacy() {
         <p>
           Your browser loads the site, fonts and sample portrait from this
           domain. The editor reads your chosen image in memory, checks its
-          dimensions and lays out your text on your device. MemorialCard uses only
+          dimensions and lays out your text on your device. MemorialCard uses
           cookieless Cloudflare edge performance and aggregate pageview analytics.
         </p>
       </section>
@@ -45,6 +45,10 @@ export default function Privacy() {
         <a href="mailto:memorialcard@aiotfy.com">memorialcard@aiotfy.com</a>.
         Please leave personal service details out of your message.
       </p>
+      <section>
+        <h2>Optional HQ analytics</h2>
+        <p>Your browser saves your choice in localStorage. If you opt in, Aiotfy HQ receives usage events at events.aiotfy.com/v1/events with a random visitor ID valid for up to 30 days in localStorage, a session ID, channel and campaign code. Optional feedback sends only the product, a submission ID, topic, rating and reason to events.aiotfy.com/v1/feedback. Neither request includes filenames or file contents. To withdraw, select HQ analytics · change and then No thanks. Do Not Track and Global Privacy Control block both requests.</p>
+      </section>
     </article>
   );
 }

@@ -104,7 +104,8 @@ export default function Editor() {
       !confirm("Replace the current program and portrait?")
     )
       return;
-    setProgram(blank ? emptyProgram : sample); hqEvent(blank?'import':'sample');
+    setProgram(blank ? emptyProgram : sample);
+    if (!blank) hqEvent('sample');
     uploadVersion.current++;setCrop("center");
     setPhoto(blank ? noPhoto : initialPhoto);
     setActive(0);
@@ -129,6 +130,7 @@ export default function Editor() {
       if(request!==uploadVersion.current)return;
       setCrop("center");
       setPhoto({ src, w: canvas.width, h: canvas.height });
+      hqEvent("import");
     } catch {
       alert("Please choose a readable JPEG or PNG portrait.");
     } finally {

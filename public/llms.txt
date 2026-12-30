@@ -12,7 +12,7 @@ MemorialCard edits a four-page US Letter bifold only. The 2-page PDF uses landsc
 
 ## Privacy
 
-Program processing is 100% browser-local. Family photos, obituaries, names, and program text never leave the device through MemorialCard. The site uses only cookieless Cloudflare edge performance and aggregate pageview analytics.
+Program processing is 100% browser-local. Family photos, obituaries, names, and program text never leave the device through MemorialCard. The site uses cookieless Cloudflare edge performance and aggregate pageview analytics.
 
 ## Canonical pages
 
@@ -52,3 +52,7 @@ Print calibration.pdf on plain landscape US Letter at 100% with duplex flip on t
 ### How does Print checks report body text fit?
 
 Choose 10 pt, 9.5 pt, or 9 pt for Pages 2, 3, and 4. Print checks shows "Body text Pages 2 to 4 fit" or reports the number of excess lines on each affected page and estimates how many words to trim.
+
+## Optional HQ analytics
+
+Your browser saves your choice in localStorage. If you opt in, Aiotfy HQ receives usage events at events.aiotfy.com/v1/events with a random visitor ID valid for up to 30 days in localStorage, a session ID, channel and campaign code. Optional feedback sends only the product, a submission ID, topic, rating and reason to events.aiotfy.com/v1/feedback. Neither request includes filenames or file contents. To withdraw, select HQ analytics · change and then No thanks. Do Not Track and Global Privacy Control block both requests.
