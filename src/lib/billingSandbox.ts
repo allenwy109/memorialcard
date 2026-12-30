@@ -30,6 +30,11 @@ export async function billingResponse(response: Response, path: string, reset: (
     throw Error("Please verify your email again.");
   }
   if (!response.ok) {
+    const failure = await response.json().catch(() => ({}));
+    const code = typeof failure?.error === "string" ? failure.error : "";
+    if (code === "commitment_mismatch") throw Error("This workspace belongs to different material. Activate a new slot or contact support for audited reissue.");
+    if (code === "manual_reissue_required") throw Error("This historical workspace cannot be restored automatically. Contact support for audited reissue or retirement.");
+    if (code === "commitment_required") throw Error("Material commitment required to activate this workspace.");
     if (response.status === 404 && path === "order-status") throw Error("Unknown order");
     if (response.status === 403) throw Error("Check your code or request a new one.");
     throw Error("Unable to complete this request. Please try again later.");
