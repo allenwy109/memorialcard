@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { getAccess, publish } from "./BillingAccount";
-import { type Access, isBillingSandboxOrigin, billingResponse, consumeBillingReturn, pollOrder } from "../lib/billingSandbox";
+import { type Access, activeProject, bindProject, projectForWrite, isBillingSandboxOrigin, billingResponse, consumeBillingReturn, pollOrder } from "../lib/billingSandbox";
 
 const plans: [string,number,string,number][]=[["family",1499,"Family · one print program",1],["shop",1999,"Print Shop · five program versions",5]];
 type Order = { workspace_ids:string[];
@@ -60,6 +60,9 @@ export default function BillingSandbox({product, origin}: {
   }, [origin, product]);
 
   async function openOrder(o: Order, workspace: string): Promise<Access> {
+    const generation = session.current;
+    const name = await activeProject();
+    if (generation !== session.current) throw Error("Session ended.");
     const args = {token, id:o.id, sku:o.sku, workspace};
     async function activate() {
       const grant = await call("account/activate", args);
@@ -67,20 +70,31 @@ export default function BillingSandbox({product, origin}: {
         throw Error("Invalid access response");
     }
     await activate();
+    // Existing workspaces must remain openable to load their saved memorial.
+    if (!o.workspace_ids.includes(workspace)) {
+      const projectId = await bindProject(localStorage, { id: o.id, workspace }, name);
+      if (!projectId) throw Error("This workspace belongs to another memorial.");
+    }
+    if (generation !== session.current) throw Error("Session ended.");
+    async function verifySession() {
+      if (getAccess() !== access) throw Error("Open the workspace again.");
+      try {
+        await activate();
+      } catch (error) {
+        if (getAccess() === access) {
+          publish(null);
+          setNotice("Access expired. Refresh purchases or sign in again.");
+        }
+        throw error;
+      }
+      if (getAccess() !== access) throw Error("Workspace changed. Try again.");
+    }
     const access: Access = {
       id:o.id, sku:o.sku, workspace,
-      async verify() {
-        if (getAccess() !== access) throw Error("Open the workspace again.");
-        try {
-          await activate();
-        } catch (error) {
-          if (getAccess() === access) {
-            publish(null);
-            setNotice("Access expired. Refresh purchases or sign in again.");
-          }
-          throw error;
-        }
-        if (getAccess() !== access) throw Error("Workspace changed. Try again.");
+      verify(projectName) {
+        return projectName === undefined
+          ? verifySession()
+          : projectForWrite(access, projectName, localStorage, getAccess, verifySession);
       },
       async activateNew() {
         if (getAccess() !== access) throw Error("Open the workspace again.");
@@ -178,7 +192,7 @@ export default function BillingSandbox({product, origin}: {
             {plans.filter(([s])=>s===o.sku).map(([, , ,slots])=>!slots||o.workspace_ids.length<slots?
               <button type="button" key={o.id} disabled={busy} onClick={()=>run(async()=>{
                 const w=crypto.randomUUID();
-                if(slots&&!confirm("Use one slot for a new workspace? Local files are not uploaded or backed up."))return;
+                if (slots && !confirm(`Use one workspace slot for ${await activeProject()}? Local files are not uploaded or backed up.`)) return;
                 await openOrder(o,w);
               })}>{slots?"Activate new ("+(slots-o.workspace_ids.length)+" left)":"Use this plan"}</button>:null)}
           </div>}

@@ -58,6 +58,36 @@ async function identity(workspace: string, name: string) {
   return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))));
 }
 
+const sessionKey = "aiotfy-billing-project";
+let currentProject: { name: string; ready: Promise<string | undefined> } | undefined;
+
+// Keep the name in memory only. Ignore hashes completed after an edit or unmount.
+export function trackProject(name: string) {
+  const project = {
+    name,
+    ready: identity("memorialcard", name).then(key => {
+      if (currentProject !== project) return;
+      sessionStorage.setItem(sessionKey, key);
+      return key;
+    }).catch(() => undefined),
+  };
+  currentProject = project;
+  return () => {
+    if (currentProject !== project) return;
+    currentProject = undefined;
+    try { sessionStorage.removeItem(sessionKey); } catch { /* Storage disabled. */ }
+  };
+}
+
+export async function activeProject() {
+  const project = currentProject;
+  if (!project) throw Error("Open the editor and enter a full name first.");
+  const key = await project.ready;
+  if (!key || currentProject !== project || sessionStorage.getItem(sessionKey) !== key)
+    throw Error("Project unavailable or changed. Try again.");
+  return project.name;
+}
+
 export async function bindProject(storage: Storage, slot: Slot, name: string) {
   const key = versionKey(slot);
   const fingerprint = await identity(slot.workspace, name);
@@ -76,18 +106,20 @@ export async function bindProject(storage: Storage, slot: Slot, name: string) {
   return id;
 }
 
+type VerifiedProject = { key: string; projectId: string };
 export type Access = Slot & {
   sku: string;
-  verify: () => Promise<void>;
+  verify: (name?: string) => Promise<VerifiedProject | void>;
   activateNew: () => Promise<Access>;
 };
 
 export async function projectForWrite(
-  access: Access | null, name: string, storage: Storage,
-  getAccess: () => Access | null,
+  access: Access, name: string, storage: Storage,
+  getAccess: () => Access | null, verifySession: () => Promise<void>,
 ) {
-  if (!access) throw Error("Open a purchased workspace first.");
-  await access.verify();
+  await verifySession();
+  if (await activeProject() !== name || getAccess() !== access)
+    throw Error("Reopen your workspace.");
   let slot = access;
   let projectId = await bindProject(storage, slot, name);
   if (!projectId) {
@@ -96,7 +128,7 @@ export async function projectForWrite(
     slot = await access.activateNew();
     projectId = await bindProject(storage, slot, name);
   }
-  if (!projectId || getAccess() !== slot) throw Error("Reopen your workspace.");
+  if (!projectId || await activeProject() !== name || getAccess() !== slot)
+    throw Error("Reopen your workspace.");
   return { key: versionKey(slot), projectId };
 }
-

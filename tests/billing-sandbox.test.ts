@@ -2,6 +2,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   type Access,
+  activeProject,
+  trackProject,
   billingResponse,
   bindProject,
   clearVersions,
@@ -63,6 +65,26 @@ it.each(["paid", "pending", "refunded"])("bounds return polling for %s", async s
   expect(check).toHaveBeenCalledTimes(status === "pending" ? 10 : 2);
 });
 
+it("only accepts the current tab’s project fingerprint and clears it on unmount", async () => {
+  const session = memoryStorage();
+  vi.stubGlobal("sessionStorage", session);
+  const key = "aiotfy-billing-project";
+  const stop = trackProject("Ada Test");
+  expect(await activeProject()).toBe("Ada Test");
+  const first = session.getItem(key);
+  expect(first).toBeTruthy();
+  expect(first).not.toContain("Ada Test");
+  stop();
+  expect(session.getItem(key)).toBeNull();
+  const cleanup = trackProject("  ADA   test ");
+  await activeProject();
+  expect(session.getItem(key)).toBe(first);
+  session.removeItem(key);
+  await expect(activeProject()).rejects.toThrow(/unavailable/);
+  cleanup();
+  await expect(activeProject()).rejects.toThrow(/editor/);
+});
+
 it.each(["family", "shop"])("checks each %s action and requires a new activation for a changed name", async sku => {
   const storage = memoryStorage();
   const verify = vi.fn(async () => {});
@@ -71,7 +93,15 @@ it.each(["family", "shop"])("checks each %s action and requires a new activation
     return active;
   });
   let active: Access = { id: "order", workspace: crypto.randomUUID(), sku, verify, activateNew };
-  const write = (name: string) => projectForWrite(active, name, storage, () => active);
+  vi.stubGlobal("sessionStorage", memoryStorage());
+  const write = async (name: string) => {
+    const stop = trackProject(name);
+    try {
+      return await projectForWrite(active, name, storage, () => active, verify);
+    } finally {
+      stop();
+    }
+  };
   const first = await write("Ada Test");
   expect(await write("  ADA   test ")).toEqual(first);
   expect(storage.getItem(first.key + ":project")).not.toContain("Ada");
@@ -104,7 +134,7 @@ it("respects legacy memorials and clears only this product's data without access
 
 it("guards program export and clears the current portrait on verified load", () => {
   const editor = readFileSync("src/app/editor.tsx", "utf8");
-  expect(editor).toMatch(/async function generate\(\)[^}]*await projectForWrite\(/);
+  expect(editor).toMatch(/<DownloadButton generate=\{async [^]*?await access\.verify\(program\.name\)[^]*?return generate\(\)/);
   expect(editor).toMatch(/await access\.verify\(\);\s*const raw = localStorage\.getItem/);
   expect(editor).toMatch(/setPhoto\(noPhoto\);\s*setProgram\(saved.program\)/);
 });

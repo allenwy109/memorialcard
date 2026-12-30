@@ -1,7 +1,6 @@
 "use client";
-import { getAccess, useAccess } from "./BillingAccount";
-import { bindProject, clearVersions, projectForWrite, versionKey } from "../lib/billingSandbox";
 import { useEffect, useState, useRef } from "react";
+import {useAccess} from "../app/BillingAccount";
 import {
   Check,
   ChevronDown,
@@ -32,6 +31,9 @@ import {
 } from "../lib/preflight";
 import { buildImpositionLayout, panel } from "../lib/layout";
 import { DownloadButton } from "./controls";
+
+import { getAccess } from "./BillingAccount";
+import { bindProject, clearVersions, trackProject, versionKey } from "../lib/billingSandbox";
 
 const groups = [
   { title: "Front cover", fields: ["dedication", "name", "dates", "service"] },
@@ -64,7 +66,9 @@ export default function Editor() {
     try {
       if (write) {
         if (!confirm("Save text and layout without photos on this device until you delete them? This replaces the same version.")) return;
-        const { key, projectId } = await projectForWrite(access, program.name, localStorage, getAccess);
+        const verified = await access.verify(program.name);
+        if (!verified) return;
+        const { key, projectId } = verified;
         localStorage.setItem(key, JSON.stringify({ projectId, program, theme, size }));
         notePreset("Saved on this device.");
       } else {
@@ -101,6 +105,7 @@ export default function Editor() {
   }
   const [program, setProgram] = useState(sample),
     [photo, setPhoto] = useState(initialPhoto);
+  useEffect(() => process.env.NEXT_PUBLIC_BILLING_SANDBOX ? trackProject(program.name) : undefined, [program.name]);
   const [theme, setTheme] = useState<Template>("botanical-sage"),
     [size, setSize] = useState<Size>(10);
   const [mobile, setMobile] = useState(false);
@@ -142,8 +147,8 @@ export default function Editor() {
   }
   async function upload(file?: File) {
     if (!file) return;
-    const revision = ++portraitRevision.current;
     const url = URL.createObjectURL(file);
+    const revision = ++portraitRevision.current;
     try {
       if (!["image/jpeg", "image/png"].includes(file.type)) throw Error();
       const img = new Image();
@@ -164,7 +169,6 @@ export default function Editor() {
     }
   }
   async function generate() {
-    if (process.env.NEXT_PUBLIC_BILLING_SANDBOX) await projectForWrite(access, program.name, localStorage, getAccess);
     const { generateProgramPdf } = await import("../lib/pdf");
     const image =
       photo.src === initialPhoto.src
@@ -316,7 +320,13 @@ export default function Editor() {
             <FileText />
             Load sample
           </button>
-          <DownloadButton generate={generate} />
+          <DownloadButton generate={async () => {
+            if (process.env.NEXT_PUBLIC_BILLING_SANDBOX) {
+              if (!access) throw Error("Open a purchased workspace first.");
+              if (!(await access.verify(program.name))) throw Error("Workspace unavailable.");
+            }
+            return generate();
+          }} />
         </div>
       </div>
       <div className="workspace">
