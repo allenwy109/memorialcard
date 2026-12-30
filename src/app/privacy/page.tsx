@@ -26,9 +26,18 @@ export default function Privacy() {
       <section className="card">
         <h2>When you leave</h2>
         <p>
-          There is no saved draft. Refreshing, closing the tab or following a
-          link away from the editor can clear your changes. Download your PDF
-          before leaving.
+          Unsaved changes and portraits can disappear when you leave. If you
+          choose Save version, this browser keeps your memorial text, including
+          names and obituaries, and layout in local storage until deleted.
+          Anyone using this browser profile can access that data.
+          Workspace saves and exports also store a random project ID and a
+          fingerprint of the name locally to recognize the same memorial.
+          Billing uses random workspace IDs. Your memorial details stay on this device.
+        </p>
+        <p>
+          Use Clear local memorial data in the editor to remove all saved
+          versions and workspace fingerprints, even while signed out.
+          Downloaded files remain on your device.
         </p>
       </section>
       <section className="card">

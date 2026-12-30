@@ -1,5 +1,6 @@
 "use client";
-import {useAccess} from "../app/BillingAccount";
+import { getAccess, useAccess } from "./BillingAccount";
+import { bindProject, clearVersions, projectForWrite, versionKey } from "../lib/billingSandbox";
 import { useEffect, useState, useRef } from "react";
 import {
   Check,
@@ -54,25 +55,49 @@ const initialPhoto = { src: "/eleanor.jpg", w: 1122, h: 1402 };
 const noPhoto = { src: "", w: 0, h: 0 };
 const sizes: Size[] = [10, 9.5, 9];
 export default function Editor() {
-  const access=useAccess();
-  const [presetNote,notePreset]=useState("");
-  function preset(write:boolean){
-    if(!access)return;
-    const data={program,theme,size};
-    const name=access.workspace;
-    if(!name)return;
-    const key="sandbox:memorialcard:"+access.id+":"+name;
-    try{
-      if(write){
-        if(!confirm("Save text and layout without photos on this device until you delete them? This replaces the same preset."))return;
-        localStorage.setItem(key,JSON.stringify(data));notePreset("Saved on this device.");
-      }else{
-        const raw=localStorage.getItem(key);
-        if(!raw){notePreset("No local preset found.");return}
-        const saved=JSON.parse(raw) as typeof data;
-        setProgram(saved.program);setTheme(saved.theme);setSize(saved.size);notePreset("Loaded.");
+  const access = useAccess();
+  const [presetNote, notePreset] = useState("");
+  const portraitRevision = useRef(0);
+
+  async function preset(write: boolean) {
+    if (!access) return;
+    try {
+      if (write) {
+        if (!confirm("Save text and layout without photos on this device until you delete them? This replaces the same version.")) return;
+        const { key, projectId } = await projectForWrite(access, program.name, localStorage, getAccess);
+        localStorage.setItem(key, JSON.stringify({ projectId, program, theme, size }));
+        notePreset("Saved on this device.");
+      } else {
+        await access.verify();
+        const raw = localStorage.getItem(versionKey(access));
+        if (!raw) return notePreset("No local version found.");
+        const saved = JSON.parse(raw);
+        const projectId = await bindProject(localStorage, access, saved.program.name);
+        if (!projectId || (saved.projectId && saved.projectId !== projectId) || getAccess() !== access)
+          throw Error("This version does not match the active workspace.");
+        portraitRevision.current += 1;
+        setPhoto(noPhoto);
+        setProgram(saved.program);
+        setTheme(saved.theme);
+        setSize(saved.size);
+        notePreset("Loaded without a portrait.");
       }
-    }catch{notePreset("Could not access local settings.")}
+    } catch (error) {
+      notePreset(error instanceof Error ? error.message : "Could not access local settings.");
+    }
+  }
+
+  function clearLocalData() {
+    if (!confirm("Delete all saved memorial versions on this browser and clear the editor?")) return;
+    try {
+      clearVersions(localStorage);
+      portraitRevision.current += 1;
+      setProgram(emptyProgram);
+      setPhoto(noPhoto);
+      notePreset("Local memorial data cleared.");
+    } catch {
+      notePreset("Could not clear local data. Check browser storage settings.");
+    }
   }
   const [program, setProgram] = useState(sample),
     [photo, setPhoto] = useState(initialPhoto);
@@ -108,6 +133,7 @@ export default function Editor() {
       !confirm("Replace the current program and portrait?")
     )
       return;
+    portraitRevision.current += 1;
     setProgram(blank ? emptyProgram : sample);
     setPhoto(blank ? noPhoto : initialPhoto);
     setActive(0);
@@ -116,12 +142,14 @@ export default function Editor() {
   }
   async function upload(file?: File) {
     if (!file) return;
+    const revision = ++portraitRevision.current;
     const url = URL.createObjectURL(file);
     try {
       if (!["image/jpeg", "image/png"].includes(file.type)) throw Error();
       const img = new Image();
       img.src = url;
       await img.decode();
+      if (revision !== portraitRevision.current) return;
       const canvas = document.createElement("canvas");
       canvas.width = img.naturalWidth;
       canvas.height = img.naturalHeight;
@@ -136,6 +164,7 @@ export default function Editor() {
     }
   }
   async function generate() {
+    if (process.env.NEXT_PUBLIC_BILLING_SANDBOX) await projectForWrite(access, program.name, localStorage, getAccess);
     const { generateProgramPdf } = await import("../lib/pdf");
     const image =
       photo.src === initialPhoto.src
@@ -258,10 +287,19 @@ export default function Editor() {
   }
   return (
     <>
-      {access&&<div role="status" style={{padding:12,background:"#e8f7ee",color:"#153e29"}}>Sandbox · {access.sku} active 
-<button type="button" onClick={()=>preset(true)}>Save version</button>
-<button type="button" onClick={()=>preset(false)}>Load</button>
-<button type="button" onClick={()=>{const name=access.workspace;if(name){localStorage.removeItem("sandbox:memorialcard:"+access.id+":"+name);notePreset("Removed.")}}}>Delete local copy</button> {presetNote}</div>}
+      {process.env.NEXT_PUBLIC_BILLING_SANDBOX && access && (
+        <div>
+          Sandbox · {access.sku} active
+          <button type="button" onClick={() => preset(true)}>Save version</button>
+          <button type="button" onClick={() => preset(false)}>Load</button>
+          <button type="button" onClick={() => {
+            localStorage.removeItem(versionKey(access));
+            notePreset("Removed.");
+          }}>Delete local copy</button>
+        </div>
+      )}
+      <button type="button" onClick={clearLocalData}>Clear local memorial data</button>
+      <span role="status">{presetNote}</span>
       <div className="hero row">
         <div>
           <h1>Memorial program editor</h1>
