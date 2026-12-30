@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { getAccess, publish } from "./BillingAccount";
-import { type Access, activeProject, bindProject, versionKey, projectForWrite, isBillingSandboxOrigin, billingResponse, consumeBillingReturn, pollOrder } from "../lib/billingSandbox";
+import { type Access, memorialWorkspace, activeProject, bindProject, versionKey, projectForWrite, isBillingSandboxOrigin, billingResponse, consumeBillingReturn, pollOrder } from "../lib/billingSandbox";
 
 const plans: [string,number,string,number][]=[["family",1499,"Family · one print program",1],["shop",1999,"Print Shop · five program versions",5]];
 type Order = { workspace_ids:string[];
@@ -60,12 +60,16 @@ export default function BillingSandbox({product, origin}: {
   }, [origin, product]);
 
   async function openOrder(o: Order, existingWorkspace?: string): Promise<Access> {
-    const workspace = existingWorkspace ?? crypto.randomUUID();
     const generation = session.current;
     const name = await activeProject();
+    const intended = await memorialWorkspace(o.id, name);
+    const workspace = existingWorkspace ?? intended;
     if (generation !== session.current) throw Error("Session ended.");
+    const limit = plans.find(([sku]) => sku === o.sku)?.[3];
+    if (!limit || (!o.workspace_ids.includes(workspace) && o.workspace_ids.length >= limit))
+      throw Error("Open the matching memorial or choose an order with an available slot.");
     const args = {token, id:o.id, sku:o.sku, workspace};
-    if (existingWorkspace !== undefined && !localStorage.getItem(versionKey(args) + ":project"))
+    if (workspace !== intended && !localStorage.getItem(versionKey(args) + ":project"))
       throw Error("This browser has no project binding for this workspace. Activate a new slot.");
     async function activate() {
       const grant = await call("account/activate", args);
@@ -74,7 +78,7 @@ export default function BillingSandbox({product, origin}: {
     }
     await activate();
     // Existing workspaces must remain openable to load their saved memorial.
-    if (existingWorkspace === undefined) {
+    if (workspace === intended) {
       const projectId = await bindProject(localStorage, { id: o.id, workspace }, name, "activate");
       if (!projectId) throw Error("This workspace belongs to another memorial.");
     }
@@ -101,7 +105,8 @@ export default function BillingSandbox({product, origin}: {
       },
       async activateNew() {
         if (getAccess() !== access) throw Error("Open the workspace again.");
-        return openOrder(o);
+        const owned = Array.from(new Set([...o.workspace_ids, workspace]));
+        return openOrder({ ...o, workspace_ids: owned });
       },
     };
     publish(access);

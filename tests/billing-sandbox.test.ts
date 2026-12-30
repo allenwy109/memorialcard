@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import {
   type Access,
   activeProject,
+  memorialWorkspace,
   trackProject,
   billingResponse,
   bindProject,
@@ -185,4 +186,14 @@ it("matches pricing copy to the exported checkout availability (MC-04)", () => {
   const pricing = readFileSync("out/pricing/index.html", "utf8");
   expect(pricing.includes("download your program PDF for free")).toBe(!checkout);
   expect(pricing.includes("Program PDF downloads require an active workspace")).toBe(checkout);
+});
+
+it("relinks only the same memorial and refuses the demo name", async () => {
+  const storage = memoryStorage();
+  const slot = { id: "order", workspace: await memorialWorkspace("order", "Ada Test") };
+  await bindProject(storage, slot, "Ada Test", "activate");
+  storage.clear();
+  expect(await bindProject(storage, slot, "Bea")).toBeNull();
+  expect(await bindProject(storage, slot, "  ADA test ")).toBeTruthy();
+  await expect(memorialWorkspace("order", " Eleanor  Vance ")).rejects.toThrow("own memorial");
 });

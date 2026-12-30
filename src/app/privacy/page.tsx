@@ -32,13 +32,13 @@ export default function Privacy() {
           Anyone using this browser profile can access that data.
           Workspace saves and exports also store a random project ID and a
           fingerprint of the name locally to recognize the same memorial.
-          Billing uses random workspace IDs. Your memorial details stay on this device.
+          Billing receives a workspace ID derived by hashing the order and name. Your memorial details stay on this device.
         </p>
         <p>
           Use Clear local memorial data in the editor to remove all saved
           versions, even while signed out. Project IDs and name fingerprints
-          remain in this browser. Removing them through browser settings means
-          you will need a new workspace slot.
+          remain in this browser. Clearing site data removes these links.
+          Reenter the original name to restore access to a new purchase.
           Downloaded files remain on your device.
         </p>
       </section>

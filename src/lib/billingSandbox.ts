@@ -1,3 +1,5 @@
+import { workspaceId } from "./workspaceId";
+import { sample } from "./templates";
 export function isBillingSandboxOrigin(value?: string): value is string {
   return value === "https://billing-sandbox.aiotfy.com";
 }
@@ -51,8 +53,13 @@ export function clearVersions(storage: Storage) {
 }
 
 // Keep export-only identities local without persisting the full memorial text.
+export async function memorialWorkspace(order: string, name: string) {
+  return workspaceId(order, await identity("memorialcard", name));
+}
+
 async function identity(workspace: string, name: string) {
   const normalized = name.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+  if (normalized === sample.name.toLowerCase()) throw Error("Enter your own memorial name.");
   if (!normalized) throw Error("Enter a full name for this program first.");
   const bytes = new TextEncoder().encode(workspace + ":" + normalized);
   return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))));
@@ -98,7 +105,8 @@ export async function bindProject(storage: Storage, slot: Slot, name: string, mo
     return project.fingerprint === fingerprint ? project.id as string : null;
   }
   // A saved version cannot prove ownership of an unbound workspace.
-  if (mode !== "activate" || storage.getItem(key) !== null) return null;
+  if (mode !== "activate" && slot.workspace !== await memorialWorkspace(slot.id, name)) return null;
+  if (storage.getItem(key) !== null) return null;
   const id = crypto.randomUUID();
   storage.setItem(bindingKey, JSON.stringify({ id, fingerprint }));
   return id;
