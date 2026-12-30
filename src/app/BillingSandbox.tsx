@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { getAccess, publish } from "./BillingAccount";
-import { type Access, activeProject, bindProject, projectForWrite, isBillingSandboxOrigin, billingResponse, consumeBillingReturn, pollOrder } from "../lib/billingSandbox";
+import { type Access, activeProject, bindProject, versionKey, projectForWrite, isBillingSandboxOrigin, billingResponse, consumeBillingReturn, pollOrder } from "../lib/billingSandbox";
 
 const plans: [string,number,string,number][]=[["family",1499,"Family · one print program",1],["shop",1999,"Print Shop · five program versions",5]];
 type Order = { workspace_ids:string[];
@@ -59,11 +59,14 @@ export default function BillingSandbox({product, origin}: {
     return () => { clearTimeout(timer); controller.abort(); };
   }, [origin, product]);
 
-  async function openOrder(o: Order, workspace: string): Promise<Access> {
+  async function openOrder(o: Order, existingWorkspace?: string): Promise<Access> {
+    const workspace = existingWorkspace ?? crypto.randomUUID();
     const generation = session.current;
     const name = await activeProject();
     if (generation !== session.current) throw Error("Session ended.");
     const args = {token, id:o.id, sku:o.sku, workspace};
+    if (existingWorkspace !== undefined && !localStorage.getItem(versionKey(args) + ":project"))
+      throw Error("This browser has no project binding for this workspace. Activate a new slot.");
     async function activate() {
       const grant = await call("account/activate", args);
       if (grant.sku !== o.sku || grant.workspace !== workspace)
@@ -71,8 +74,8 @@ export default function BillingSandbox({product, origin}: {
     }
     await activate();
     // Existing workspaces must remain openable to load their saved memorial.
-    if (!o.workspace_ids.includes(workspace)) {
-      const projectId = await bindProject(localStorage, { id: o.id, workspace }, name);
+    if (existingWorkspace === undefined) {
+      const projectId = await bindProject(localStorage, { id: o.id, workspace }, name, "activate");
       if (!projectId) throw Error("This workspace belongs to another memorial.");
     }
     if (generation !== session.current) throw Error("Session ended.");
@@ -98,7 +101,7 @@ export default function BillingSandbox({product, origin}: {
       },
       async activateNew() {
         if (getAccess() !== access) throw Error("Open the workspace again.");
-        return openOrder(o, crypto.randomUUID());
+        return openOrder(o);
       },
     };
     publish(access);
@@ -138,6 +141,7 @@ export default function BillingSandbox({product, origin}: {
     try{await action()}catch(e){setNotice(e instanceof Error?e.message:"Please try again.")}finally{setBusy(false)}
   }
   async function checkout(pilot:string){
+    if (!token) throw Error("Verify your email before checkout.");
     const key="billing:test:"+product+":"+pilot;
     let info=JSON.parse(sessionStorage.getItem(key)||"null");
     if(!info){
@@ -149,7 +153,7 @@ export default function BillingSandbox({product, origin}: {
       if(state.status==="paid"){sessionStorage.removeItem(key);setNotice("Payment received. Verify your email to see purchases.");return}
       if(["expired","failed","refunded"].includes(state.status)){sessionStorage.removeItem(key);setNotice("Checkout expired. Try again.");return}
     }
-    const data=await call("checkout",info);
+    const data=await call("checkout",{...info,token});
     const url=new URL(data.url);
     if(data.id!==info.id||url.origin!=="https://checkout.stripe.com")throw Error("Invalid checkout.");
     sessionStorage.setItem(pendingKey, pilot);
@@ -168,16 +172,16 @@ export default function BillingSandbox({product, origin}: {
   return <aside id="billing-account" aria-label="Sandbox billing" style={{margin:"20px auto",maxWidth:600,padding:16,color:"#172330",background:"white",border:"1px solid #bbc6d2",borderRadius:12}}>
     <button type="button" aria-expanded={show} onClick={()=>setShow(!show)}>Purchases &amp; subscriptions · Sandbox</button>
     {show&&<div style={{display:"grid",gap:12,paddingTop:12}}>
-      {plans.map(([sku,cents,label])=><button key={sku} type="button" disabled={busy} onClick={()=>run(()=>checkout(sku))}>
+      {token ? plans.map(([sku,cents,label])=><button key={sku} type="button" disabled={busy} onClick={()=>run(()=>checkout(sku))}>
         Test {label} · US${(cents/100).toFixed(2)} {product==="stocklabel"?"/ month":"once"} + applicable tax
-      </button>)}
+      </button>) : <p>Verify your email to check out or restore purchases.</p>}
       {!token?<form style={{display:"grid",gap:8}} onSubmit={e=>{e.preventDefault();void run(async()=>{
         if(!sent){await call("account/request",{email});setSent(true);setNotice("Check your test mailbox. Codes expire in 10 minutes.");return}
         const data=await call("account/verify",{email,code});setCode("");setToken(data.token);await refresh(data.token);
       })}}>
         <label>Purchase email <input type="email" autoComplete="email" required readOnly={sent} value={email} onChange={e=>setEmail(e.target.value)}/></label>
         {sent&&<label>Verification code <input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" value={code} onChange={e=>setCode(e.target.value)}/></label>}
-        <button disabled={busy}>{sent?"Restore purchases":"Email me a code"}</button>
+        <button disabled={busy}>{sent?"Verify email":"Email me a code"}</button>
         {sent&&<button type="button" disabled={busy} onClick={reset}>Start again</button>}
       </form>:<>
         <button type="button" disabled={busy} onClick={()=>run(()=>refresh(token))}>Refresh purchases</button>
@@ -191,9 +195,8 @@ export default function BillingSandbox({product, origin}: {
               onClick={()=>run(async()=>{await openOrder(o,w)})}>Open {"workspace "+(i+1)}</button>)}
             {plans.filter(([s])=>s===o.sku).map(([, , ,slots])=>!slots||o.workspace_ids.length<slots?
               <button type="button" key={o.id} disabled={busy} onClick={()=>run(async()=>{
-                const w=crypto.randomUUID();
                 if (slots && !confirm(`Use one workspace slot for ${await activeProject()}? Local files are not uploaded or backed up.`)) return;
-                await openOrder(o,w);
+                await openOrder(o);
               })}>{slots?"Activate new ("+(slots-o.workspace_ids.length)+" left)":"Use this plan"}</button>:null)}
           </div>}
           {o.manageable&&<button type="button" disabled={busy} onClick={()=>run(async()=>{

@@ -36,7 +36,9 @@ export default function Privacy() {
         </p>
         <p>
           Use Clear local memorial data in the editor to remove all saved
-          versions and workspace fingerprints, even while signed out.
+          versions, even while signed out. Project IDs and name fingerprints
+          remain in this browser. Removing them through browser settings means
+          you will need a new workspace slot.
           Downloaded files remain on your device.
         </p>
       </section>

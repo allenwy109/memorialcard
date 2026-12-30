@@ -46,7 +46,7 @@ export function versionKey(slot: Slot) {
 export function clearVersions(storage: Storage) {
   for (let i = storage.length - 1; i >= 0; i -= 1) {
     const key = storage.key(i);
-    if (key?.startsWith(prefix)) storage.removeItem(key);
+    if (key?.startsWith(prefix) && !key.endsWith(":project")) storage.removeItem(key);
   }
 }
 
@@ -88,7 +88,7 @@ export async function activeProject() {
   return project.name;
 }
 
-export async function bindProject(storage: Storage, slot: Slot, name: string) {
+export async function bindProject(storage: Storage, slot: Slot, name: string, mode: "lookup" | "activate" = "lookup") {
   const key = versionKey(slot);
   const fingerprint = await identity(slot.workspace, name);
   const bindingKey = key + ":project";
@@ -97,10 +97,8 @@ export async function bindProject(storage: Storage, slot: Slot, name: string) {
     const project = JSON.parse(existing);
     return project.fingerprint === fingerprint ? project.id as string : null;
   }
-  // Versions saved before project binding already identify their memorial.
-  const saved = storage.getItem(key);
-  if (saved && await identity(slot.workspace, JSON.parse(saved).program.name) !== fingerprint)
-    return null;
+  // A saved version cannot prove ownership of an unbound workspace.
+  if (mode !== "activate" || storage.getItem(key) !== null) return null;
   const id = crypto.randomUUID();
   storage.setItem(bindingKey, JSON.stringify({ id, fingerprint }));
   return id;
@@ -123,7 +121,7 @@ export async function projectForWrite(
   let slot = access;
   let projectId = await bindProject(storage, slot, name);
   if (!projectId) {
-    if (!confirm("This name belongs to a different memorial. Use a new workspace slot?"))
+    if (!confirm("This workspace cannot verify this memorial. Use a new workspace slot?"))
       throw Error("Workspace unchanged.");
     slot = await access.activateNew();
     projectId = await bindProject(storage, slot, name);

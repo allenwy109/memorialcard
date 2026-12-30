@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import {
   type Access,
   activeProject,
@@ -90,6 +90,7 @@ it.each(["family", "shop"])("checks each %s action and requires a new activation
   const verify = vi.fn(async () => {});
   const activateNew = vi.fn(async (): Promise<Access> => {
     active = { ...active, workspace: crypto.randomUUID() };
+    await bindProject(storage, active, await activeProject(), "activate");
     return active;
   });
   let active: Access = { id: "order", workspace: crypto.randomUUID(), sku, verify, activateNew };
@@ -102,7 +103,11 @@ it.each(["family", "shop"])("checks each %s action and requires a new activation
       stop();
     }
   };
+  await bindProject(storage, active, "Ada Test", "activate");
   const first = await write("Ada Test");
+  storage.setItem(first.key, "saved version");
+  clearVersions(storage);
+  expect(storage.getItem(first.key)).toBeNull();
   expect(await write("  ADA   test ")).toEqual(first);
   expect(storage.getItem(first.key + ":project")).not.toContain("Ada");
   const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
@@ -120,14 +125,15 @@ it.each(["family", "shop"])("checks each %s action and requires a new activation
   expect(activateNew).toHaveBeenCalledTimes(1);
 });
 
-it("respects legacy memorials and clears only this product's data without access", async () => {
+it("never rebinds a restored slot, even with a matching saved name", async () => {
   const storage = memoryStorage();
   const slot = { id: "order", workspace: "slot" };
   storage.setItem(versionKey(slot), JSON.stringify({ program: { name: "Ada" } }));
   storage.setItem("other", "keep");
   expect(await bindProject(storage, slot, "Bea")).toBeNull();
-  expect(await bindProject(storage, slot, "Ada")).toBeTruthy();
+  expect(await bindProject(storage, slot, "Ada")).toBeNull();
   clearVersions(storage);
+  expect(await bindProject(storage, slot, "Bea")).toBeNull();
   expect(storage.length).toBe(1);
   expect(storage.getItem("other")).toBe("keep");
 });
@@ -137,4 +143,46 @@ it("guards program export and clears the current portrait on verified load", () 
   expect(editor).toMatch(/<DownloadButton generate=\{async [^]*?await access\.verify\(program\.name\)[^]*?return generate\(\)/);
   expect(editor).toMatch(/await access\.verify\(\);\s*const raw = localStorage\.getItem/);
   expect(editor).toMatch(/setPhoto\(noPhoto\);\s*setProgram\(saved.program\)/);
+});
+
+it("requires a new activation if a binding disappears while the workspace is open", async () => {
+  const storage = memoryStorage();
+  const activateNew = vi.fn().mockRejectedValue(Error("No slots left"));
+  const slot = { id: "order", workspace: "slot", sku: "family", verify: vi.fn(), activateNew };
+  await bindProject(storage, slot, "Ada", "activate");
+  storage.clear();
+  vi.stubGlobal("sessionStorage", memoryStorage());
+  vi.stubGlobal("confirm", () => true);
+  const stop = trackProject("Bea");
+  try {
+    await expect(projectForWrite(slot, "Bea", storage, () => slot, slot.verify))
+      .rejects.toThrow("No slots left");
+    expect(activateNew).toHaveBeenCalledOnce();
+    expect(storage.length).toBe(0);
+  } finally {
+    stop();
+  }
+});
+
+it("keeps the retired billing workflow out of the repository", () => {
+  expect(existsSync(".github/workflows/billing-check.yml")).toBe(false);
+});
+
+it("gates checkout on verification and adds the token only to the checkout request", () => {
+  const ui = readFileSync("src/app/BillingSandbox.tsx", "utf8");
+  expect(ui).toMatch(/token \? plans\.map[^]*?Verify your email to check out/);
+  expect(ui).toMatch(/async function checkout[^{]*\{\s*if \(!token\) throw/);
+  expect(ui).toContain('call("checkout",{...info,token})');
+  expect(ui.match(/call\("order-status",\s*info\)/g)).toHaveLength(2);
+  expect(ui).toContain("sessionStorage.setItem(key,JSON.stringify(info))");
+});
+
+it("matches pricing copy to the exported checkout availability (MC-04)", () => {
+  if (!existsSync("out/pricing/index.html")) return;
+  const chunks = "out/_next/static/chunks";
+  const checkout = readdirSync(chunks, { recursive: true, encoding: "utf8" })
+    .some(file => file.endsWith(".js") && readFileSync(chunks + "/" + file, "utf8").includes("billing-sandbox.aiotfy.com"));
+  const pricing = readFileSync("out/pricing/index.html", "utf8");
+  expect(pricing.includes("download your program PDF for free")).toBe(!checkout);
+  expect(pricing.includes("Program PDF downloads require an active workspace")).toBe(checkout);
 });
