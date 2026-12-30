@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getAccess, publish } from "./BillingAccount";
 import { type Access, memorialWorkspace, activeProject, bindProject, versionKey, projectForWrite, isBillingSandboxOrigin, billingResponse, consumeBillingReturn, pollOrder } from "../lib/billingSandbox";
+import { materialCommitment } from "../lib/workspaceId";
 
 const plans: [string,number,string,number][]=[["family",1499,"Family · one print program",1],["shop",1999,"Print Shop · five program versions",5]];
 type Order = { workspace_ids:string[];
@@ -68,8 +69,9 @@ export default function BillingSandbox({product, origin}: {
     const limit = plans.find(([sku]) => sku === o.sku)?.[3];
     if (!limit || (!o.workspace_ids.includes(workspace) && o.workspace_ids.length >= limit))
       throw Error("Open the matching memorial or choose an order with an available slot.");
-    const args = {token, id:o.id, sku:o.sku, workspace};
-    if (workspace !== intended && !localStorage.getItem(versionKey(args) + ":project"))
+    const commitment = await materialCommitment(name.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase());
+    const args = {token, id:o.id, sku:o.sku, workspace, commitment};
+    if (workspace !== intended && !localStorage.getItem(versionKey({id:o.id, workspace}) + ":project"))
       throw Error("This browser has no project binding for this workspace. Activate a new slot.");
     async function activate() {
       const grant = await call("account/activate", args);
@@ -128,7 +130,7 @@ export default function BillingSandbox({product, origin}: {
   }, [token]);
   if (!host || !isBillingSandboxOrigin(api)) return null;
 
-  async function call(path:string, args:Record<string,string>){
+  async function call(path:string, args:Record<string, unknown>){
     const generation = session.current;
     const response = await fetch(api+"/v1/"+path,{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({...args,product}),credentials:"omit",referrerPolicy:"no-referrer",redirect:"error"});
