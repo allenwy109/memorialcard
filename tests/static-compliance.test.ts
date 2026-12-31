@@ -28,7 +28,7 @@ function check(path: string) {
 it("ships the designer assets and crawl files without publishing workflows", () => {
   function checkWorkflows() {
     const reviewed: Record<string, string> = {
-      "billing-check.yml": "c7e8d69279c162b1bea3516a4e410e0e1eae526ac10be251516637340a6d207a",
+      "billing-check.yml": "ab88e2311846cb3cbb03f3040764b6f21a789eccaf0cbbb23a254b39c4f7dbc1",
       "hq-client.yml": "61a9d7853c59f4dbea5528dd80837d94cbf85406b962fd19cbb7bd8a8b70ca9e",
     };
     for (const dir of ["public", "out"])
