@@ -105,7 +105,7 @@ export default function Editor() {
   }
   const [program, setProgram] = useState(sample),
     [photo, setPhoto] = useState(initialPhoto);
-  useEffect(() => process.env.NEXT_PUBLIC_BILLING_SANDBOX ? trackProject(program.name) : undefined, [program.name]);
+  useEffect(() => process.env.NEXT_PUBLIC_BILLING_ORIGIN ? trackProject(program.name) : undefined, [program.name]);
   const [theme, setTheme] = useState<Template>("botanical-sage"),
     [size, setSize] = useState<Size>(10);
   const [mobile, setMobile] = useState(false);
@@ -291,9 +291,9 @@ export default function Editor() {
   }
   return (
     <>
-      {process.env.NEXT_PUBLIC_BILLING_SANDBOX && access && (
+      {process.env.NEXT_PUBLIC_BILLING_ORIGIN && access && (
         <div>
-          Sandbox · {access.sku} active
+          {process.env.NEXT_PUBLIC_BILLING_ORIGIN === "https://billing-sandbox.aiotfy.com" && "Sandbox · "}{access.sku} active
           <button type="button" onClick={() => preset(true)}>Save version</button>
           <button type="button" onClick={() => preset(false)}>Load</button>
           <button type="button" onClick={() => {
@@ -321,7 +321,7 @@ export default function Editor() {
             Load sample
           </button>
           <DownloadButton generate={async () => {
-            if (process.env.NEXT_PUBLIC_BILLING_SANDBOX) {
+            if (process.env.NEXT_PUBLIC_BILLING_ORIGIN) {
               if (!access) throw Error("Open a purchased workspace first.");
               if (!(await access.verify(program.name))) throw Error("Workspace unavailable.");
             }

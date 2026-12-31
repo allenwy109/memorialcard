@@ -32,11 +32,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("accepts only the literal sandbox Hub origin", () => {
+it("accepts only the allowed Hub origins", () => {
   const api = "https://billing-sandbox.aiotfy.com";
   expect(isBillingSandboxOrigin(api)).toBe(true);
   for (const invalid of [
-    undefined, "", "https://billing.aiotfy.com", "http://billing-sandbox.aiotfy.com",
+    undefined, "", "https://billing.aiotfy.com/", "http://billing-sandbox.aiotfy.com",
     api + "/", api + ":443", api + ".example.org", api + "@example.org", api + "\n",
   ]) expect(isBillingSandboxOrigin(invalid)).toBe(false);
 });
@@ -176,8 +176,8 @@ it("gates checkout on verification and adds the token only to the checkout reque
   const ui = readFileSync("src/app/BillingSandbox.tsx", "utf8");
   expect(ui).toMatch(/token \? plans\.map[^]*?Verify your email to check out/);
   expect(ui).toMatch(/async function checkout[^{]*\{\s*if \(!token\) throw/);
-  expect(ui).toContain('call("checkout",{...info,token})');
-  expect(ui.match(/call\("order-status",\s*info\)/g)).toHaveLength(2);
+  expect(ui).toContain('call("checkout", sandbox ? { ...info, token } : { ...info, token, email })');
+  expect(ui.match(/call\("order-status",\s*info\)/g)).toHaveLength(3);
   expect(ui).toContain("sessionStorage.setItem(key,JSON.stringify(info))");
 });
 

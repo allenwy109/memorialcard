@@ -1,6 +1,6 @@
 import {Breadcrumb} from "../geo-components";
 import { meta, routes } from "../../lib/meta";
-const billing = process.env.NEXT_PUBLIC_BILLING_SANDBOX;
+const billing = process.env.NEXT_PUBLIC_BILLING_ORIGIN;
 export const metadata = meta(
   3,
   "Pricing and Availability",
@@ -36,7 +36,7 @@ export default function Pricing() {
           Open the free editor
         </a>
       </section>
-      <h2>{billing ? "Test pricing" : "Planned pricing"}</h2>
+      <h2>{billing === "https://billing-sandbox.aiotfy.com" ? "Test pricing" : billing ? "Pricing" : "Planned pricing"}</h2>
       <section className="card">
         <h2>$14.99 · Single Family Program</h2>
         <p>

@@ -1,7 +1,8 @@
+import { billingOrigin, sandboxApi } from "./billingOrigin.mjs";
 import { workspaceId } from "./workspaceId";
 import { sample } from "./templates";
 export function isBillingSandboxOrigin(value?: string): value is string {
-  return value === "https://billing-sandbox.aiotfy.com";
+  return !!billingOrigin(value);
 }
 
 export function consumeBillingReturn(url: URL) {
@@ -24,7 +25,7 @@ export async function pollOrder(
   return "pending";
 }
 
-export async function billingResponse(response: Response, path: string, reset: () => void) {
+export async function billingResponse(response: Response, path: string, reset: () => void, api = sandboxApi) {
   if (response.status === 401) {
     reset();
     throw Error("Please verify your email again.");
@@ -40,7 +41,7 @@ export async function billingResponse(response: Response, path: string, reset: (
     throw Error("Unable to complete this request. Please try again later.");
   }
   const value = await response.json();
-  if (value.sandbox !== true) throw Error("Invalid billing response.");
+  if (value.sandbox !== (api === sandboxApi)) throw Error("Invalid billing response.");
   return value;
 }
 

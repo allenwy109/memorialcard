@@ -19,7 +19,7 @@ export function useAccess() {
   return useSyncExternalStore(subscribe, getAccess, () => null);
 }
 
-const BillingSandbox = process.env.NEXT_PUBLIC_BILLING_SANDBOX
+const BillingSandbox = process.env.NEXT_PUBLIC_BILLING_ORIGIN
   ? lazy(() => import("./BillingSandbox"))
   : null;
 
