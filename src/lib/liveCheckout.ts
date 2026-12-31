@@ -20,21 +20,28 @@ export async function pollLiveReturn(
   const cached = sessionStorage.getItem(key);
   if (!cached) return;
   const { id, claim, sku } = JSON.parse(cached);
-  notice("Checking payment…");
+  // The webhook may arrive late. Poll the returned receipt only in memory.
+  if (sessionStorage.getItem(key) === cached) {
+    sessionStorage.removeItem(key);
+    if (sessionStorage.getItem(current) === key) sessionStorage.removeItem(current);
+  }
+  const processing = "Your payment is processing. Check your purchases again shortly.";
+  notice(processing);
   for (let attempt = 0; attempt < 5; attempt++) {
     if (attempt) await new Promise(resolve => setTimeout(resolve, 2000));
     if (stopped()) return;
-    const { status } = await lookup({ id, claim, sku });
-    if (stopped()) return;
-    // A return can precede the webhook. Keep polling only in memory.
-    if (["pending", "paid", "expired", "failed", "refunded", "suspended"].includes(status)
-        && sessionStorage.getItem(key) === cached) {
-      sessionStorage.removeItem(key);
-      if (sessionStorage.getItem(current) === key) sessionStorage.removeItem(current);
+    let status: string;
+    try {
+      status = (await lookup({ id, claim, sku })).status;
+    } catch {
+      // A 401 handler may have replaced the notice during lookup.
+      if (stopped()) return;
+      notice(processing);
+      continue;
     }
+    if (stopped()) return;
     if (status === "paid") return notice("Payment received. Verify your email to see purchases.");
     if (status === "suspended") return notice("Payment suspended. Contact support before retrying.");
     if (["expired", "failed", "refunded"].includes(status)) return notice("Checkout ended. Try again.");
   }
-  notice("Your payment is processing. Check your purchases again shortly.");
 }

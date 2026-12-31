@@ -230,7 +230,7 @@ export default function BillingSandbox({product, origin}: {
         </div>)}
         <button type="button" disabled={busy} onClick={()=>run(async()=>{try{await call("account/logout",{token})}finally{reset()}})}>Sign out</button>
       </>}
-      <span role="status">{busy?"Working…":notice}</span>
+      <span role="status">{busy && (sandbox || !notice) ? "Working…" : notice}</span>
     </div>}
   </aside>;
 }
