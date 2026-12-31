@@ -4,6 +4,8 @@ import { getAccess, publish } from "./BillingAccount";
 import { type Access, memorialWorkspace, activeProject, bindProject, versionKey, projectForWrite, isBillingSandboxOrigin, billingResponse, consumeBillingReturn, pollOrder } from "../lib/billingSandbox";
 import { materialCommitment } from "../lib/workspaceId";
 
+const reviewNotice = "This order is under review. Please contact support before retrying.";
+
 const plans: [string,number,string,number][]=[["family",1499,"Family · one print program",1],["shop",1999,"Print Shop · five program versions",5]];
 type Order = { workspace_ids:string[];
   id: string; sku: string; status: string; active: boolean; manageable: boolean;
@@ -46,6 +48,10 @@ export default function BillingSandbox({product, origin}: {
         const status = await pollOrder(async () =>
           (await call("order-status", info)).status, controller.signal);
         if (!status) return;
+        if (status === "suspended") {
+          setNotice(reviewNotice);
+          return;
+        }
         if (status === "pending") {
           setNotice("Payment still pending. Check purchases again shortly.");
           return;
@@ -157,6 +163,10 @@ export default function BillingSandbox({product, origin}: {
       sessionStorage.setItem(key,JSON.stringify(info));
     }else{
       const state=await call("order-status",info).catch(e=>{if(e.message!=="Unknown order")throw e;return {status:"pending"}});
+      if (state.status === "suspended") {
+        setNotice(reviewNotice);
+        return;
+      }
       if(state.status==="paid"){sessionStorage.removeItem(key);setNotice("Payment received. Verify your email to see purchases.");return}
       if(["expired","failed","refunded"].includes(state.status)){sessionStorage.removeItem(key);setNotice("Checkout expired. Try again.");return}
     }

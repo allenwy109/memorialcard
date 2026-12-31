@@ -19,7 +19,7 @@ export async function pollOrder(
     if (signal.aborted) return;
     const status = await check();
     if (signal.aborted) return;
-    if (["paid", "expired", "failed", "refunded"].includes(status)) return status;
+    if (["paid", "expired", "failed", "refunded", "suspended"].includes(status)) return status;
   }
   return "pending";
 }

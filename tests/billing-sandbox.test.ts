@@ -57,7 +57,7 @@ it("consumes the checkout return once and preserves other URL state", () => {
   expect(consumeBillingReturn(url)).toBe(false);
 });
 
-it.each(["paid", "pending", "refunded"])("bounds return polling for %s", async status => {
+it.each(["paid", "pending", "refunded", "suspended"])("bounds return polling for %s", async status => {
   vi.useFakeTimers();
   const check = vi.fn().mockResolvedValueOnce("pending").mockResolvedValue(status);
   const result = pollOrder(check, new AbortController().signal);
@@ -165,8 +165,11 @@ it("requires a new activation if a binding disappears while the workspace is ope
   }
 });
 
-it("keeps the retired billing workflow out of the repository", () => {
-  expect(existsSync(".github/workflows/billing-check.yml")).toBe(false);
+it("runs typechecking and tests on billing pull requests", () => {
+  const workflow = readFileSync(".github/workflows/billing-check.yml", "utf8");
+  expect(workflow).toContain("pull_request:");
+  expect(workflow).toContain("run: npm run typecheck");
+  expect(workflow).toContain("run: npm test");
 });
 
 it("gates checkout on verification and adds the token only to the checkout request", () => {

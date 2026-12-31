@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { lstatSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { MEMORIAL_FAQS } from "../src/lib/geo";
 import { routes, navRoutes } from "../src/lib/meta";
@@ -24,11 +25,29 @@ function check(path: string) {
     /[\u2013\u2014]|\.pages\.dev|https?:\/\/(?:solo\.)?aiotfy\.com\b|fonts\.(?:googleapis|gstatic)\.com/i,
   );
 }
-it("ships the designer assets, crawl files and no workflows", () => {
+it("ships the designer assets and crawl files without publishing workflows", () => {
+  function checkWorkflows() {
+    const reviewed: Record<string, string> = {
+      "billing-check.yml": "c7e8d69279c162b1bea3516a4e410e0e1eae526ac10be251516637340a6d207a",
+      "hq-client.yml": "61a9d7853c59f4dbea5528dd80837d94cbf85406b962fd19cbb7bd8a8b70ca9e",
+    };
+    for (const dir of ["public", "out"])
+      expect(existsSync(join(dir, ".github"))).toBe(false);
+    expect(readdirSync(".github")).toEqual(["workflows"]);
+    const files = readdirSync(".github/workflows");
+    expect(files).toContain("billing-check.yml");
+    if (existsSync("src/app/HqControls.tsx")) expect(files).toContain("hq-client.yml");
+    for (const file of files) {
+      const path = join(".github/workflows", file);
+      expect(lstatSync(path).isFile()).toBe(true);
+      expect(createHash("sha256").update(readFileSync(path)).digest("hex")).toBe(reviewed[file]);
+    }
+  }
+
   expect(routes).toEqual(paths);
   expect(read("public/sitemap.xml").match(/<loc>/g)).toHaveLength(paths.length);
   expect(navRoutes).toEqual(paths.slice(0, 5));
-  expect(existsSync(".github")).toBe(false);
+  checkWorkflows();
   for (const file of [
     "logo.svg",
     "logo-dark.svg",
