@@ -1,6 +1,7 @@
 import {Breadcrumb} from "../geo-components";
 import { meta, routes } from "../../lib/meta";
 const billing = process.env.NEXT_PUBLIC_BILLING_ORIGIN;
+const live = process.env.NEXT_PUBLIC_BILLING_ORIGIN === "https://billing.aiotfy.com";
 export const metadata = meta(
   3,
   "Pricing and Availability",
@@ -43,6 +44,7 @@ export default function Pricing() {
           One four-page program for a single service, ready to print as many
           copies as the family needs.
         </p>
+        {live && <a className="primary" href="#billing-account">Buy</a>}
       </section>
       <section className="card">
         <h2>$19.99 · Print Shop / Multi-Version Pack</h2>
@@ -50,6 +52,7 @@ export default function Pricing() {
           For families or printers preparing several versions of a program, such
           as different service schedules or reception details.
         </p>
+        {live && <a className="primary" href="#billing-account">Buy</a>}
       </section>
     </article>
   );
