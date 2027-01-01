@@ -1,14 +1,4 @@
-import {
-  PDFDocument,
-  PDFPage,
-  rgb,
-  pushGraphicsState,
-  popGraphicsState,
-  rectangle,
-  clip,
-  endPath,
-  StandardFonts,
-} from "pdf-lib";
+import { PDFDocument, PDFPage, rgb, StandardFonts } from "pdf-lib";
 import { buildImpositionLayout, panel } from "./layout";
 import { fonts, checkTextOverflow, coverWarning } from "./preflight";
 import { needsRaster, sanitize } from "./sanitize";
@@ -71,12 +61,59 @@ function rasterLine(m: TextMark) {
   };
 }
 
+// Match the preview's 216 × 270 SVG slice. Never embed the original image.
+async function croppedPortrait(
+  source: string | Uint8Array,
+  crop: "top" | "center" | "bottom",
+) {
+  const image = new Image();
+  const url =
+    typeof source === "string"
+      ? source
+      : URL.createObjectURL(
+          new Blob([Uint8Array.from(source)], {
+            type: source[0] === 137 ? "image/png" : "image/jpeg",
+          }),
+        );
+  try {
+    image.src = url;
+    await image.decode();
+    const w = image.naturalWidth,
+      h = image.naturalHeight;
+    const width = Math.min(w, (h * 4) / 5);
+    const height = Math.min(h, (w * 5) / 4);
+    const x = (w - width) / 2;
+    const y = (h - height) * (crop === "top" ? 0 : crop === "bottom" ? 1 : 0.5);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.floor(width));
+    canvas.height = Math.max(1, Math.floor(height));
+    const context = canvas.getContext("2d");
+    if (!context) throw Error("Portrait cropping unavailable");
+    context.imageSmoothingEnabled = false;
+    context.drawImage(
+      image,
+      x,
+      y,
+      width,
+      height,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
+    return canvas.toDataURL("image/png");
+  } finally {
+    if (typeof source !== "string") URL.revokeObjectURL(url);
+  }
+}
+
 export async function generateProgramPdf(
   program: Program,
   template: Template = "classic-ivory",
   fontSize: Size = 10,
   portrait?: string | Uint8Array,
   foldTicks = true,
+  crop: "top" | "center" | "bottom" = "center",
 ) {
   const warning = coverWarning(program);
   if (warning) throw new Error(warning);
@@ -88,16 +125,8 @@ export async function generateProgramPdf(
   if (overflow) throw new Error(overflow.message);
   const doc = await PDFDocument.create();
   const faces = await Promise.all(fonts.map((f) => doc.embedFont(f)));
-  const png =
-    typeof portrait === "string"
-      ? portrait.startsWith("data:image/png")
-      : portrait?.[0] === 137;
   const image = portrait
-    ? png
-      ? await doc.embedPng(portrait)
-      : await doc.embedJpg(
-          typeof portrait === "string" ? portrait : Uint8Array.from(portrait),
-        )
+    ? await doc.embedPng(await croppedPortrait(portrait, crop))
     : null;
   for (const panels of buildImpositionLayout()) {
     const sheet = doc.addPage([792, 612]);
@@ -147,22 +176,7 @@ export async function generateProgramPdf(
             borderWidth: m.stroke,
           });
         if (m.kind === "photo" && image) {
-          const scale = Math.max(216 / image.width, 270 / image.height),
-            w = image.width * scale,
-            h = image.height * scale;
-          sheet.pushOperators(
-            pushGraphicsState(),
-            rectangle(x, y - 270, 216, 270),
-            clip(),
-            endPath(),
-          );
-          sheet.drawImage(image, {
-            x: x + (216 - w) / 2,
-            y: y - (270 + h) / 2,
-            width: w,
-            height: h,
-          });
-          sheet.pushOperators(popGraphicsState());
+          sheet.drawImage(image, { x, y: y - 270, width: 216, height: 270 });
         }
       }
     if (foldTicks) fold(sheet);

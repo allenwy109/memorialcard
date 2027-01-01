@@ -102,6 +102,10 @@ it.each(["jpeg", "png"])(
   "embeds a valid %s file and data URL",
   async (type) => {
     const data = readFileSync("tests/fixtures/photo." + type);
+    browserCanvas();
+    vi.spyOn(URL, "createObjectURL").mockReturnValue(
+      `data:image/${type};base64,${data.toString("base64")}`,
+    );
     for (const input of [
       data,
       `data:image/${type};base64,${data.toString("base64")}`,
@@ -162,3 +166,50 @@ it("falls back to printable text without a browser canvas", async () => {
   expect(textOps(outside).map((op) => op.value)).toContain(sanitize(name));
   expect(outside).not.toContain("/Image-");
 });
+import { vi, afterEach } from "vitest";
+import { createCanvas, Image } from "@napi-rs/canvas";
+import { PDFName } from "pdf-lib";
+
+function browserCanvas() {
+  vi.stubGlobal("Image", Image);
+  vi.stubGlobal("document", { createElement: () => createCanvas(1, 1) });
+}
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+it.each(["top", "center", "bottom"] as const)(
+  "embeds only the %s crop pixels",
+  async (crop) => {
+    browserCanvas();
+    const source = createCanvas(8, 30);
+    const ctx = source.getContext("2d");
+    for (const [i, color] of ["#ff0000", "#00ff00", "#0000ff"].entries()) {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, i * 10, 8, 10);
+    }
+    const bytes = await generateProgramPdf(
+      sample,
+      "classic-ivory",
+      10,
+      source.toDataURL("image/png"),
+      true,
+      crop,
+    );
+    const doc = await PDFDocument.load(bytes);
+    const images = doc.context
+      .enumerateIndirectObjects()
+      .map(([, obj]) => obj)
+      .filter(
+        (obj): obj is PDFRawStream =>
+          obj instanceof PDFRawStream &&
+          obj.dict.get(PDFName.of("Subtype")) === PDFName.of("Image"),
+      );
+    expect(images).toHaveLength(1);
+    const pixels = inflateSync(images[0].getContents());
+    const rgb = { top: [255, 0, 0], center: [0, 255, 0], bottom: [0, 0, 255] }[
+      crop
+    ];
+    expect([...pixels]).toEqual(Array(80).fill(rgb).flat());
+  },
+);

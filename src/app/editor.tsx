@@ -1,4 +1,5 @@
 "use client";
+import {hqEvent} from "../app/HqControls";
 import { useEffect, useState, useRef } from "react";
 import {useAccess} from "../app/BillingAccount";
 import {
@@ -119,6 +120,22 @@ export default function Editor() {
   const [selected, setSelected] = useState(1),
     [active, setActive] = useState(0);
   const [ticks, setTicks] = useState(true);
+  const [crop,setCrop]=useState<"top"|"center"|"bottom">("center");
+  const uploadVersion=useRef(0);
+  const currentDraft={program,photo,theme,size,ticks,crop};
+  const [versions,setVersions]=useState([currentDraft]);
+  const [version,setVersion]=useState(0);
+  function switchVersion(index:number){
+    if(index===version||index>=5)return;
+    uploadVersion.current++;
+    const next=versions.slice();
+    next[version]=currentDraft;
+    const draft=next[index]??{...currentDraft,program:{...program}};
+    next[index]=draft;
+    setVersions(next);setVersion(index);
+    setProgram(draft.program);setPhoto(draft.photo);setTheme(draft.theme);
+    setSize(draft.size);setTicks(draft.ticks);setCrop(draft.crop);
+  }
   const dialog = useRef<HTMLDialogElement>(null);
   const quality = checkPhotoResolution(photo.w, photo.h);
   const reports = checkTextOverflow(program, size, theme === "warm-minimal");
@@ -139,6 +156,8 @@ export default function Editor() {
     )
       return;
     setProgram(blank ? emptyProgram : sample);
+    if (!blank) hqEvent('sample');
+    uploadVersion.current++;setCrop("center");
     setPhoto(blank ? noPhoto : initialPhoto);
     setActive(0);
     setSelected(1);
@@ -147,6 +166,7 @@ export default function Editor() {
   }
   async function upload(file?: File) {
     if (!file) return;
+    const request=++uploadVersion.current;
     const url = URL.createObjectURL(file);
     const revision = ++portraitRevision.current;
     try {
@@ -161,7 +181,10 @@ export default function Editor() {
       canvas.getContext("2d")!.drawImage(img, 0, 0);
       const src = canvas.toDataURL(file.type, 0.96);
       if (src === "data:,") throw Error();
+      if(request!==uploadVersion.current)return;
+      setCrop("center");
       setPhoto({ src, w: canvas.width, h: canvas.height });
+      hqEvent("import");
     } catch {
       alert("Please choose a readable JPEG or PNG portrait.");
     } finally {
@@ -174,7 +197,7 @@ export default function Editor() {
       photo.src === initialPhoto.src
         ? new Uint8Array(await (await fetch(initialPhoto.src)).arrayBuffer())
         : photo.src;
-    return generateProgramPdf(program, theme, size, image, ticks);
+    const pdf=await generateProgramPdf(program,theme,size,image,ticks,crop);hqEvent('result');return pdf;
   }
   function tabs() {
     const titles = mobile
@@ -236,7 +259,7 @@ export default function Editor() {
                         width="216"
                         height="270"
                         href={photo.src}
-                        preserveAspectRatio="xMidYMid slice"
+                        preserveAspectRatio={crop==="top"?"xMidYMin slice":crop==="bottom"?"xMidYMax slice":"xMidYMid slice"}
                       />
                     );
                   case "path":
@@ -398,12 +421,15 @@ export default function Editor() {
                             {photo.src && (
                               <button
                                 aria-label="Remove portrait"
-                                onClick={() => setPhoto(noPhoto)}
+                                onClick={() => {uploadVersion.current++;setPhoto(noPhoto)}}
                               >
                                 <Trash2 />
                               </button>
                             )}
                           </div>
+                          {photo.src && <label>Portrait crop <select value={crop} onChange={e=>setCrop(e.target.value as typeof crop)}>
+                            <option value="top">Top</option><option value="center">Center</option><option value="bottom">Bottom</option>
+                          </select></label>}
                           <small>JPEG or PNG, ideally 900 x 1125 px</small>
                         </div>
                       </div>
@@ -466,6 +492,12 @@ export default function Editor() {
         </section>
         <div className="right">
           <section className="card preview">
+            <div className="actions">
+              {versions.map((_,i)=><button key={i} aria-pressed={version===i} onClick={()=>switchVersion(i)}>Version {i+1}</button>)}
+              <button disabled={versions.length>=5} onClick={()=>switchVersion(versions.length)}>Duplicate version</button>
+            </div>
+            <p>Up to five versions in this tab. Reloading clears them. Outside: back then front. Inside: pages 2 and 3.</p>
+            {issues.length>0 && <p role="alert">{issues.length} sections exceed the print area. Shorten text or reduce font size before export.</p>}
             <div className="bar row">
               <h2>Live preview</h2>
               {tabs()}

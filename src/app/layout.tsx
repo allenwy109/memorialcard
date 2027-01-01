@@ -5,6 +5,7 @@ import "@fontsource/source-sans-3/latin-400.css";
 import "@fontsource/source-sans-3/latin-600.css";
 import "./style.css";
 import { Navigation } from "./controls";
+import HqControls, {RelatedTool} from "./HqControls";
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
@@ -21,6 +22,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="wrap">{children}</main>
+        <RelatedTool /><HqControls />
         <footer>
           <div className="wrap row">
             <div className="row">
